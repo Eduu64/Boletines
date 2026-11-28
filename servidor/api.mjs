@@ -2,7 +2,7 @@
 // Seguridad:
 // · Cabeceras duras + CSP estricta (script/style/img/connect solo 'self').
 // · ADMIN_TOKEN (si está definido) exige cabecera x-admin-token
-//   para toda escritura y para leer /api/consola. Comparación en tiempo
+//   para toda escritura. Comparación en tiempo
 //   constante (node:crypto.timingSafeEqual).
 // · Cuerpo JSON con tope de tamaño; rutas/methods cerrados por defecto.
 // · Límite simple de peticiones de escritura por IP.
@@ -12,14 +12,13 @@
 
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { join, normalize, extname } from "node:path";
+import { join, posix, extname } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { bd, asegurarEsquema, obtenerFila, todas, ejecutar, nuevoId, hoyIsoUtc, normalizarBooleanos } from "./bd.mjs";
 import { ejecutarIngesta, fechaHoyMadrid, obtenerAjustes, probarDestino, ingestaEnCurso } from "./ingesta.mjs";
 import { estadoScheduler } from "./scheduler.mjs";
-import { leerConsola, limpiarConsola } from "./consola.mjs";
 import { enviarBot, payloadPrueba, validarWebhook } from "./discord.mjs";
 import { FUENTES, IDS_FUENTES, verificarFuentes } from "./fuentes/index.mjs";
 import { TEMATICAS, tematicaPorId, itemEnTematica } from "./tematicas.mjs";
@@ -135,7 +134,7 @@ const cacheEstaticos = new Map();
 const CACHE_ESTATICOS_MAX = 15;
 
 function servirEstatico(res, ruta) {
-  const limpia = normalize(ruta).replace(/^(\.\.[/\\])+/, "");
+  const limpia = posix.normalize(ruta).replace(/^(\.\.[/\\])+/, "");
   // BUG v2.0.0 corregido: las páginas piden /static/estilo.css, /static/app.js…,
   // pero el código no quitaba el prefijo /static y buscaba en publico/static/
   // (que no existe): TODOS los estáticos daban 404 y la GUI se veía sin estilos
@@ -645,19 +644,6 @@ async function apiAjustes(req, res) {
   json(res, 200, { ajustes: conFuentesActivas(obtenerAjustes()) });
 }
 
-async function apiConsola(req, res, url) {
-  if (req.method === "DELETE") {
-    limpiarConsola();
-    json(res, 200, { ok: true });
-    return;
-  }
-  const p = url.searchParams;
-  const n = parseInt(p.get("n") || "200", 10) || 200;
-  const nivel = p.get("nivel") || "todos";
-  const lineas = leerConsola(n, nivel);
-  json(res, 200, { lineas, total: lineas.length });
-}
-
 // ─── Enrutador ───────────────────────────────────────────────────────────────
 
 async function gestionar(req, res) {
@@ -699,8 +685,14 @@ async function gestionar(req, res) {
     // API
     if (ruta.startsWith("/api/")) {
       const escritura = metodo !== "GET" && metodo !== "HEAD";
-      const requiereToken = escritura || ruta === "/api/consola";
-      if (requiereToken && !autorizado(req)) {
+      const origen = req.headers.origin;
+      const mismoOrigen = !origen || ["http:", "https:"].some(
+        protocolo => origen === protocolo + "//" + req.headers.host
+      );
+      if (escritura && (!mismoOrigen || ["cross-site", "same-site"].includes(req.headers["sec-fetch-site"]))) {
+        return json(res, 403, { error: "La escritura requiere el mismo origen" });
+      }
+      if (escritura && !autorizado(req)) {
         json(res, 401, { error: "Falta el token de administración (cabecera x-admin-token)" });
         return;
       }
@@ -725,7 +717,6 @@ async function gestionar(req, res) {
       if (ruta === "/api/convocatorias") return apiConvocatorias(res, url);
       if (ruta === "/api/alertas") return apiAlertas(req, res);
       if (ruta === "/api/ajustes") return apiAjustes(req, res);
-      if (ruta === "/api/consola") return apiConsola(req, res, url);
       if (ruta === "/api/fuentes/verificar") {
         json(res, 200, { fuentes: await verificarFuentes() });
         return;
