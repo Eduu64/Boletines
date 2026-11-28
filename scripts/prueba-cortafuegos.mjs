@@ -8,16 +8,17 @@ import net from "node:net";
 import os from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 
-const RAIZ = new URL("..", import.meta.url).pathname;
+import { fileURLToPath } from "node:url";
+const RAIZ = new URL("..", import.meta.url).href;
 let fallos = 0;
 function ok(nombre, cond, extra = "") {
   console.log(`${cond ? "✅" : "❌"} ${nombre}${extra ? ` — ${extra}` : ""}`);
   if (!cond) fallos++;
 }
 
-const { permitirSalida, cortafuegosActivo, permitirEntrada, descargar } = await import(`${RAIZ}/servidor/cortafuegos.mjs`).then(async (cf) => ({
+const { permitirSalida, cortafuegosActivo, permitirEntrada, descargar } = await import(`${RAIZ}servidor/cortafuegos.mjs`).then(async (cf) => ({
   ...cf,
-  descargar: (await import(`${RAIZ}/servidor/util.mjs`)).descargar,
+  descargar: (await import(`${RAIZ}servidor/util.mjs`)).descargar,
 }));
 
 // ─── Reglas por defecto ─────────────────────────────────────────────────────
@@ -98,7 +99,7 @@ ok("descargar() a dominio no permitido falla al instante (antes de la red)", /Co
 srv.close();
 
 // ─── Cortafuegos de ENTRADA: solo IPs privadas (tu LAN) ─────────────────────
-const { cortafuegosEntradaActivo: entradaActiva } = await import(`${RAIZ}/servidor/cortafuegos.mjs`);
+const { cortafuegosEntradaActivo: entradaActiva } = await import(`${RAIZ}servidor/cortafuegos.mjs`);
 ok("entrada: activa por defecto (lan)", entradaActiva() === true);
 
 const ipsDentro = [
@@ -128,7 +129,7 @@ for (const ip of ipsFuera) ok(`entrada rechazada: ${ip || "(vacía)"}`, permitir
 function hijoEntrada(env, ip) {
   const r = spawnSync(
     process.execPath,
-    ["-e", `import("${RAIZ}/servidor/cortafuegos.mjs").then((m) => console.log(m.permitirEntrada(${JSON.stringify(ip)}) ? "PERMITIDA" : "BLOQUEADA"))`],
+    ["-e", `import("${RAIZ}servidor/cortafuegos.mjs").then((m) => console.log(m.permitirEntrada(${JSON.stringify(ip)}) ? "PERMITIDA" : "BLOQUEADA"))`],
     { env: { ...process.env, ...env }, encoding: "utf8" }
   );
   return (r.stdout || "").trim();
@@ -148,7 +149,7 @@ ok("por defecto una IP pública queda fuera", hijoEntrada({}, "9.9.9.9") === "BL
   });
   await new Promise((r) => srvApp.listen(4199, "127.0.0.1", r));
 
-  const frontal = spawn(process.execPath, [`${RAIZ}/frontal/frontal.mjs`], {
+  const frontal = spawn(process.execPath, [fileURLToPath(new URL("frontal/frontal.mjs", RAIZ))], {
     env: { ...process.env, PORT: "4200", HOST: "0.0.0.0", DESTINO_HOST: "127.0.0.1", DESTINO_PUERTO: "4199" },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -209,7 +210,7 @@ ok("por defecto una IP pública queda fuera", hijoEntrada({}, "9.9.9.9") === "BL
 
 // ─── Interruptores por variables de entorno (procesos hijos) ────────────────
 function hijo(env, url) {
-  const r = spawnSync(process.execPath, ["-e", `import("${RAIZ}/servidor/cortafuegos.mjs").then((m) => { try { m.permitirSalida(${JSON.stringify(url)}); console.log("PERMITIDA"); } catch { console.log("BLOQUEADA"); } })`], { env: { ...process.env, ...env }, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["-e", `import("${RAIZ}servidor/cortafuegos.mjs").then((m) => { try { m.permitirSalida(${JSON.stringify(url)}); console.log("PERMITIDA"); } catch { console.log("BLOQUEADA"); } })`], { env: { ...process.env, ...env }, encoding: "utf8" });
   return (r.stdout || "").trim();
 }
 ok("CORTAFUEGOS_SALIDA=off permite cualquier destino", hijo({ CORTAFUEGOS_SALIDA: "off" }, "https://lo-que-sea.example") === "PERMITIDA", "");
