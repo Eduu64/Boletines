@@ -2,13 +2,11 @@
 // Un solo proceso Node: servidor HTTP + programador + SQLite (node:sqlite).
 // Sin React, sin Next.js, sin dependencias npm: node_modules no existe.
 
-import { instalarConsola } from "./consola.mjs";
 import { asegurarEsquema } from "./bd.mjs";
 import { sembrarAlertasIniciales } from "./semilla.mjs";
 import { arrancarServidor } from "./api.mjs";
 import { iniciarScheduler } from "./scheduler.mjs";
 
-instalarConsola();
 
 // 1) Esquema SQLite garantizado antes de servir peticiones
 try {
