@@ -70,6 +70,7 @@ async function main() {
         ...process.env,
         DATABASE_URL: "file:/tmp/opo-data/prueba-completa.db",
         PORT: "3000",
+        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${RAIZ}scripts/reloj-fixture.mjs`,
         ENABLE_SCHEDULER: "0",
         PERMITIR_WEBHOOKS_LOCALES: "1",
         BOE_BASE_URL: "http://127.0.0.1:4100",

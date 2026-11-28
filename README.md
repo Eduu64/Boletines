@@ -298,3 +298,6 @@ node scripts/prueba-fuentes.mjs 20261031    # ingesta real de los 16 boletines (
 - **v2.3.21**: errores de red con la causa real («fetch failed (ECONNREFUSED …)» en vez de un «fetch failed» mudo) y `scripts/diagnostico-red.sh` para saber en un minuto qué eslabón falla (host, proxy, DNS o portal) cuando la ingesta no baja anuncios.
 
 Datos de los boletines oficiales: reutilización permitida citando la fuente (ver licencia de cada uno en el panel). Código inspirado en [opoalerta/opoalerta](https://github.com/opoalerta/opoalerta).
+
+## Integración Homelab
+Esta revisión requiere las redes internas y la imagen común creadas por Homelab. Consulta su README antes de desplegar. Los puertos web individuales ya no se publican.
