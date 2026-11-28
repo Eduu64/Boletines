@@ -44,12 +44,11 @@ $("configurar-token").addEventListener("click", () => {
   const candidato = window.prompt("Token de administración de Boletines. Déjalo vacío para quitarlo de esta pestaña.");
   if (candidato === null) return;
   tokenAdmin = candidato.trim();
-  cargarConsola();
 });
 
 async function api(ruta, opciones = {}) {
   const headers = new Headers(opciones.headers);
-  if (tokenAdmin && ((opciones.method ?? "GET").toUpperCase() !== "GET" || ruta.startsWith("/api/consola"))) {
+  if (tokenAdmin && (opciones.method ?? "GET").toUpperCase() !== "GET") {
     headers.set("x-admin-token", tokenAdmin);
   }
   const res = await fetch(ruta, { cache: "no-store", ...opciones, headers });
@@ -64,11 +63,12 @@ const pestanas = ["panel", "convocatorias", "alertas", "sistema"];
 function irAPestana(nombre) {
   for (const p of pestanas) {
     $("tab-" + p).setAttribute("aria-selected", String(p === nombre));
+    $("tab-" + p).tabIndex = p === nombre ? 0 : -1;
     $(p).classList.toggle("oculto", p !== nombre);
   }
   if (nombre === "convocatorias") cargarConvocatorias();
   if (nombre === "alertas") cargarAlertas();
-  if (nombre === "sistema") { cargarConsola(); cargarFuentes(); }
+  if (nombre === "sistema") cargarFuentes();
 }
 for (const p of pestanas) $("tab-" + p).addEventListener("click", () => irAPestana(p));
 
@@ -285,7 +285,7 @@ async function ingestarAhora(origen = "manual", fecha = undefined) {
     const datos = await api("/api/ingesta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fecha ? { fecha } : {}) });
     pintarResultadoIngesta(datos, origen === "prueba-panel" ? $("resultado-ingesta") : $("resultado-ingesta-2"));
     if (datos.estado === "ok") aviso(`Ingesta completada (${(datos.duracionMs / 1000).toFixed(1)} s)`, `${datos.itemsSeccion} anuncios · ${datos.itemsNuevos} nuevos · ${datos.notificados} avisos Discord`);
-    else if (datos.estado === "omitida") aviso("Ya hay una ingesta en marcha", datos.mensaje ?? "Espera a que termine (mira la consola en Sistema).", false);
+    else if (datos.estado === "omitida") aviso("Ya hay una ingesta en marcha", datos.mensaje ?? "Espera a que termine.", false);
     else aviso(`La ingesta terminó con estado: ${datos.estado}`, datos.mensaje, true);
   } catch (e) {
     // 409 = el servidor ya estaba ingestando: no es un fallo, solo hay que esperar.
@@ -331,12 +331,12 @@ function pintarResultadoIngesta(datos, caja) {
 
 $("boton-ingestar").addEventListener("click", async () => {
   await ingestarAhora("prueba-panel");
-  await Promise.all([recargarEstado(), cargarUltimas(), cargarConsola()]);
+  await Promise.all([recargarEstado(), cargarUltimas()]);
 });
 $("boton-ingestar-fecha").addEventListener("click", async () => {
   const fecha = $("aj-fecha").value ? $("aj-fecha").value.replaceAll("-", "") : undefined;
   await ingestarAhora("manual", fecha);
-  await Promise.all([recargarEstado(), cargarConsola()]);
+  await recargarEstado();
 });
 
 // ─── Convocatorias ───────────────────────────────────────────────────────────
@@ -729,35 +729,7 @@ $("boton-verificar-fuentes").addEventListener("click", async () => {
   } finally { boton.disabled = false; }
 });
 
-async function cargarConsola() {
-  if ($("panel").classList.contains("oculto") === false && $("sistema").classList.contains("oculto")) return;
-  const nivel = $("consola-nivel").value;
-  try {
-    const datos = await api(`/api/consola?n=300&nivel=${encodeURIComponent(nivel)}`);
-    const caja = $("consola-caja");
-    if (datos.lineas.length === 0) {
-      caja.innerHTML = `<span class="texto-suave">Sin mensajes todavía. Arranca una ingesta y verás aquí todo lo que ocurre.</span>`;
-      return;
-    }
-    caja.innerHTML = datos.lineas
-      .map((l) => `<div><span class="hora">${new Date(l.t).toLocaleTimeString("es-ES")}</span> <span class="nivel-${escapar(l.nivel)}">[${escapar(l.nivel)}]</span> ${escapar(l.msg)}</div>`)
-      .join("");
-    caja.scrollTop = caja.scrollHeight;
-  } catch {
-    /* silencio */
-  }
-}
-$("consola-nivel").addEventListener("change", cargarConsola);
-$("consola-refrescar").addEventListener("click", cargarConsola);
-$("consola-limpiar").addEventListener("click", async () => {
-  try {
-    await api("/api/consola", { method: "DELETE" });
-    await cargarConsola();
-  } catch (e) {
-    aviso("No se pudo limpiar la consola", e.message, true);
-  }
-});
-setInterval(() => { if (!document.hidden && $("consola-auto").checked && !$("sistema").classList.contains("oculto")) cargarConsola(); }, 5000);
+
 
 // ─── Arranque ────────────────────────────────────────────────────────────────
 
@@ -769,3 +741,22 @@ setInterval(() => { if (!document.hidden) recargarEstado(); }, 45000);
 // reaccione en cuanto termine (botones, franja de boletines y listas).
 setInterval(() => { if (!document.hidden && estado?.ingestaEnCurso) recargarEstado(); }, 4000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) recargarEstado(); });
+
+document.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
+  const actual = pestanas.indexOf(event.target.getAttribute("aria-controls"));
+  if (actual < 0) return;
+  const n = pestanas.length;
+  const indices = { ArrowRight: (actual + 1) % n, ArrowLeft: (actual + n - 1) % n, Home: 0, End: n - 1 };
+  if (!Object.hasOwn(indices, event.key)) return;
+  event.preventDefault();
+  const destino = pestanas[indices[event.key]];
+  irAPestana(destino);
+  $("tab-" + destino).focus();
+});
+irAPestana(location.hash === "#sistema" ? "sistema" : "panel");
+$("form-busqueda").addEventListener("reset", () => {
+  paginaConvs = 1;
+  $("b-hasta").min = "";
+  queueMicrotask(cargarConvocatorias);
+});
+$("b-desde").addEventListener("input", () => { $("b-hasta").min = $("b-desde").value; });
