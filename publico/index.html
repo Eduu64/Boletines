@@ -13,14 +13,14 @@
 <body>
   <header>
     <div class="barra">
-      <span class="marca-limpia">Empleo público</span>
+      <span class="marca-limpia">Boletines</span>
       <nav class="navegacion" aria-label="Navegación principal">
         <span class="insignia-modo" id="insignia-modo" title="Modo de ingesta">Consultando modo…</span>
       </nav>
     </div>
   </header>
 
-  <main>
+  <main class="espacio">
     <div class="pestanas" role="tablist" aria-label="Secciones del panel">
       <button class="pestana" role="tab" id="tab-panel" aria-controls="panel" aria-selected="true">Panel</button>
       <button class="pestana" role="tab" id="tab-convocatorias" aria-controls="convocatorias" aria-selected="false">Convocatorias</button>
@@ -30,15 +30,16 @@
 
     <!-- ══════════ PANEL ══════════ -->
     <section class="seccion" id="panel" role="tabpanel" aria-labelledby="tab-panel">
+      <h1 class="titulo-vista">Resumen de actividad</h1>
       <div class="rejilla-stats">
-        <div class="tarjeta"><div class="cuerpo stat"><div class="icono" aria-hidden="true">📥</div><div><div class="etiqueta">Convocatorias guardadas</div><div class="valor" id="stat-total">…</div></div></div></div>
-        <div class="tarjeta"><div class="cuerpo stat"><div class="icono" aria-hidden="true">📅</div><div><div class="etiqueta">Novedades hoy</div><div class="valor" id="stat-hoy">…</div></div></div></div>
-        <div class="tarjeta"><div class="cuerpo stat"><div class="icono" aria-hidden="true">🔔</div><div><div class="etiqueta">Alertas activas</div><div class="valor" id="stat-alertas">…</div><div class="detalle" id="stat-alertas-detalle"></div></div></div></div>
-        <div class="tarjeta"><div class="cuerpo stat"><div class="icono" aria-hidden="true">📨</div><div><div class="etiqueta">Avisos Discord</div><div class="valor" id="stat-avisos">…</div><div class="detalle">enviados correctamente</div></div></div></div>
+        <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Convocatorias guardadas</div><div class="valor" id="stat-total">…</div></div></div></div>
+        <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Novedades hoy</div><div class="valor" id="stat-hoy">…</div></div></div></div>
+        <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Alertas activas</div><div class="valor" id="stat-alertas">…</div><div class="detalle" id="stat-alertas-detalle"></div></div></div></div>
+        <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Avisos Discord</div><div class="valor" id="stat-avisos">…</div><div class="detalle">enviados correctamente</div></div></div></div>
       </div>
 
       <div class="tarjeta margen-arriba-grande">
-        <div class="cabecera"><h2>📰 Estado de los boletines</h2><p class="descripcion">Resultado de la última ingesta de cada fuente (16 boletines oficiales)</p></div>
+        <div class="cabecera"><h2>Estado de los boletines</h2><p class="descripcion">Resultado de la última ingesta de cada fuente (16 boletines oficiales)</p></div>
         <div class="cuerpo">
           <div class="rejilla-fuentes" id="franja-fuentes"><p class="cargando">Cargando…</p></div>
           <div class="leyenda" aria-hidden="true">
@@ -53,11 +54,11 @@
 
       <div class="cuadricula-2 margen-arriba-grande">
         <div class="tarjeta">
-          <div class="cabecera"><h2>🆕 Últimas convocatorias</h2></div>
+          <div class="cabecera"><h2>Últimas convocatorias</h2></div>
           <div class="cuerpo"><ul class="lista-convs" id="ultimas"><li class="vacio">Cargando…</li></ul></div>
         </div>
         <div class="tarjeta">
-          <div class="cabecera"><h2>🔄 Ingesta de boletines</h2><p class="descripcion" id="desc-scheduler">Comprobando programación…</p></div>
+          <div class="cabecera"><h2>Ingesta de boletines</h2><p class="descripcion" id="desc-scheduler">Comprobando programación…</p></div>
           <div class="cuerpo">
             <div id="ultimo-log" class="meta"></div>
             <p class="ayuda" id="ultima-fecha"></p>
@@ -73,8 +74,9 @@
 
     <!-- ══════════ CONVOCATORIAS ══════════ -->
     <section class="seccion oculto" id="convocatorias" role="tabpanel" aria-labelledby="tab-convocatorias">
+      <h1 class="titulo-vista">Buscar convocatorias</h1>
       <div class="tarjeta">
-        <div class="cabecera"><h2>🔎 Buscador de convocatorias</h2></div>
+        <div class="cabecera"><h2>Filtros de búsqueda</h2></div>
         <div class="cuerpo">
           <form id="form-busqueda" class="fila fila-filtros">
             <div class="campo-filtro ancho">
@@ -134,13 +136,14 @@
 
     <!-- ══════════ ALERTAS ══════════ -->
     <section class="seccion oculto" id="alertas" role="tabpanel" aria-labelledby="tab-alertas">
+      <h1 class="titulo-vista">Mis alertas</h1>
       <div class="cuadricula-2">
         <div class="tarjeta">
-          <div class="cabecera"><h2>🔔 Tus alertas</h2><p class="descripcion">Cada alerta cruza los anuncios nuevos de los boletines que elijas (o de todos) y avisa a Discord</p></div>
+          <div class="cabecera"><h2>Tus alertas</h2><p class="descripcion">Cada alerta cruza los anuncios nuevos de los boletines que elijas (o de todos) y avisa a Discord</p></div>
           <div class="cuerpo" id="lista-alertas"><p class="cargando">Cargando…</p></div>
         </div>
         <div class="tarjeta">
-          <div class="cabecera"><h2>➕ Alerta nueva</h2><p class="descripcion">El texto del anuncio y las palabras clave se comparan sin acentos ni puntuación</p></div>
+          <div class="cabecera"><h2>Alerta nueva</h2><p class="descripcion">El texto del anuncio y las palabras clave se comparan sin acentos ni puntuación</p></div>
           <div class="cuerpo">
             <div class="fila plantillas" role="group" aria-label="Plantillas de alerta">
               <span class="texto-suave">Plantillas:</span>
@@ -184,11 +187,12 @@
 
     <!-- ══════════ SISTEMA ══════════ -->
     <section class="seccion oculto" id="sistema" role="tabpanel" aria-labelledby="tab-sistema">
+      <h1 class="titulo-vista">Sistema</h1>
       <p><a class="boton secundario" href="/estado-servicio">Estado del servicio</a></p>
       <p><button id="configurar-token" type="button">Token de administración</button></p>
       <div class="cuadricula-2">
         <div class="tarjeta">
-          <div class="cabecera"><h2>⚙️ Ajustes generales</h2><p class="descripcion">Configuración de la ingesta y de Discord</p></div>
+          <div class="cabecera"><h2>Ajustes generales</h2><p class="descripcion">Configuración de la ingesta y de Discord</p></div>
           <div class="cuerpo">
             <div class="campo">
               <label for="aj-fuente">Fuente de datos</label>
@@ -206,7 +210,7 @@
 
         <div>
           <div class="tarjeta">
-            <div class="cabecera"><h2>▶️ Ingesta manual</h2><p class="descripcion">Ejecuta la ingesta de los boletines activos cuando quieras</p></div>
+            <div class="cabecera"><h2>Ingesta manual</h2><p class="descripcion">Ejecuta la ingesta de los boletines activos cuando quieras</p></div>
             <div class="cuerpo">
               <div class="fila">
                 <div class="campo-filtro ancho">
@@ -220,7 +224,7 @@
           </div>
 
           <div class="tarjeta margen-arriba">
-            <div class="cabecera"><h2>🕐 Programación automática</h2></div>
+            <div class="cabecera"><h2>Programación automática</h2></div>
             <div class="cuerpo">
               <p class="texto-normal" id="sched-estado"></p>
               <p class="ayuda">Ingestas diarias a las 09:00 con reintento a las 11:35 (hora de España). Si el servidor está apagado a esa hora no se pierde nada: al arrancar, la app comprueba qué días faltan (últimos 7 por defecto, <code>BACKFILL_DIAS</code>) y los ingesta de más antiguo a más reciente.</p>
@@ -229,7 +233,7 @@
           </div>
 
           <div class="tarjeta margen-arriba">
-            <div class="cabecera"><h2>📰 Boletines activos</h2><p class="descripcion">Cada ingesta consulta estos boletines oficiales; un fallo no impide al resto</p></div>
+            <div class="cabecera"><h2>Boletines activos</h2><p class="descripcion">Cada ingesta consulta estos boletines oficiales; un fallo no impide al resto</p></div>
             <div class="cuerpo">
               <div class="lista-check" id="lista-fuentes"><p class="cargando">Cargando…</p></div>
               <div class="fila mt-10">
@@ -241,7 +245,7 @@
           </div>
 
           <div class="tarjeta margen-arriba">
-            <div class="cabecera"><h2>🖥️ Recursos</h2></div>
+            <div class="cabecera"><h2>Recursos</h2></div>
             <div class="cuerpo">
               <p class="meta"><span class="etiqueta neutra" id="res-ram">RAM: …</span><span class="etiqueta neutra" id="res-heap">Heap: …</span><span class="etiqueta neutra">SQLite local</span></p>
               <p class="ayuda">Un solo proceso Node con la SQLite integrada (node:sqlite): sin Postgres, sin Redis, sin React, sin node_modules. Consumo típico: 45-70 MB de RAM.</p>
@@ -270,7 +274,7 @@
       </div>
 
       <div class="tarjeta margen-arriba-grande">
-        <div class="cabecera"><h2>📋 Registro de ingestas</h2><p class="descripcion">Últimos 15 intentos (programados, manuales y de arranque)</p></div>
+        <div class="cabecera"><h2>Registro de ingestas</h2><p class="descripcion">Últimos 15 intentos (programados, manuales y de arranque)</p></div>
         <div class="cuerpo tabla-envoltorio">
           <table id="tabla-logs">
             <thead><tr><th>Estado</th><th>Fecha</th><th>Origen</th><th>Boletín</th><th class="num">Ítems</th><th class="num">Nuevos</th><th class="num">Avisos</th><th class="num">Duración</th><th>Mensaje</th></tr></thead>
@@ -284,7 +288,7 @@
   <!-- Diálogo de edición de alerta -->
   <dialog id="dialogo-alerta">
     <form method="dialog" id="form-editar" class="cuerpo">
-      <h2>✏️ Editar alerta</h2>
+      <h2>Editar alerta</h2>
       <input type="hidden" id="e-id" />
       <div class="campo"><label for="e-nombre">Nombre</label><input id="e-nombre" required /></div>
       <div class="campo"><label for="e-keywords">Palabras clave</label><textarea id="e-keywords" rows="2"></textarea></div>

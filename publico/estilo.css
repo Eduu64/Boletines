@@ -6,22 +6,22 @@
 
 :root {
   /* Color de marca (esmeralda, como el logo) */
-  --verde: #059669;
-  --verde-oscuro: #047857;
-  --verde-suave: #ecfdf5;
-  --verde-borde: #a7f3d0;
+  --verde: #63d5c1;
+  --verde-oscuro: #8ce8d7;
+  --verde-suave: #183c3b;
+  --verde-borde: #357268;
   --ambar: #d97706;
   --rojo: #dc2626;
   --azul: #2563eb;
 
   /* Neutros */
-  --tinta: #111827;
-  --tinta-2: #4b5563;
-  --tinta-3: #9ca3af;
-  --borde: #e5e7eb;
-  --fondo: #f6f7f9;
-  --tarjeta: #ffffff;
-  --muted: #f3f4f6;
+  --tinta: #edf3ff;
+  --tinta-2: #c2cede;
+  --tinta-3: #a3b3c8;
+  --borde: #354458;
+  --fondo: #0c1320;
+  --tarjeta: #162232;
+  --muted: #213044;
 
   /* Geometría */
   --radio: 12px;
@@ -59,7 +59,7 @@ p { margin: 0.4rem 0; }
 /* ── Cabecera ────────────────────────────────────────────────────────────── */
 header {
   position: sticky; top: 0; z-index: 30;
-  background: rgb(255 255 255 / 0.92);
+  background: #101b29;
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--borde);
 }
@@ -102,7 +102,7 @@ main { max-width: var(--ancho); width: 100%; margin: 0 auto; padding: 22px 20px 
 /* ── Pestañas ────────────────────────────────────────────────────────────── */
 .pestanas {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
-  background: #eceef1; border: 1px solid var(--borde); border-radius: 12px; padding: 4px;
+  background: #101d2d; border: 1px solid var(--borde); border-radius: 12px; padding: 4px;
   margin-bottom: 4px;
 }
 @media (min-width: 720px) { .pestanas { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; } }
@@ -233,7 +233,7 @@ label { font-size: 0.84rem; font-weight: 600; display: block; margin-bottom: 4px
 .cuadricula-boletines {
   display: grid; grid-template-columns: 1fr; gap: 6px;
   border: 1px solid var(--borde); border-radius: 10px; padding: 9px;
-  background: #fcfcfd; margin-bottom: 8px;
+  background: #192839; margin-bottom: 8px;
 }
 @media (min-width: 560px) { .cuadricula-boletines { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 920px) { .cuadricula-boletines { grid-template-columns: 1fr 1fr 1fr; } }
@@ -254,7 +254,7 @@ label { font-size: 0.84rem; font-weight: 600; display: block; margin-bottom: 4px
 .interruptor {
   display: flex; align-items: center; justify-content: space-between;
   border: 1px solid var(--borde); border-radius: 10px; padding: 11px 13px;
-  margin-bottom: 13px; gap: 10px; background: #fcfcfd;
+  margin-bottom: 13px; gap: 10px; background: #192839;
 }
 .interruptor label { margin: 0; font-weight: 500; font-size: 0.86rem; }
 .interruptor input { width: 18px; height: 18px; accent-color: var(--verde); flex-shrink: 0; }
@@ -270,7 +270,7 @@ label { font-size: 0.84rem; font-weight: 600; display: block; margin-bottom: 4px
   border: 1px solid var(--borde); border-radius: 10px; padding: 11px 13px; margin-bottom: 8px;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
-.lista-convs li:hover { border-color: var(--verde-borde); background: #fcfefc; }
+.lista-convs li:hover { border-color: var(--verde-borde); background: #213647; }
 .lista-convs a.titulo { font-weight: 600; font-size: 0.9rem; text-decoration: none; color: var(--tinta); line-height: 1.4; }
 .lista-convs a.titulo:hover { color: var(--verde-oscuro); text-decoration: underline; }
 .meta {
@@ -303,7 +303,7 @@ td .celda-nofecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fuente-id { font-family: var(--mono); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em; }
 .tarjeta-fuente {
   border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 2px; background: #fcfcfd; min-width: 0;
+  display: flex; flex-direction: column; gap: 2px; background: #192839; min-width: 0;
 }
 .tarjeta-fuente .fuente-cabecera { display: flex; align-items: center; gap: 6px; }
 .tarjeta-fuente .fuente-id { font-family: var(--mono); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em; }
@@ -383,7 +383,7 @@ dialog .pie-formulario { display: flex; justify-content: flex-end; gap: 8px; mar
   border-radius: 10px; padding: 9px 11px; cursor: pointer; font-weight: 400;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
-.lista-check label:hover { border-color: var(--verde-borde); background: #fcfefc; }
+.lista-check label:hover { border-color: var(--verde-borde); background: #213647; }
 .lista-check input { width: 15px; height: 15px; margin-top: 3px; accent-color: var(--verde); flex-shrink: 0; }
 .lista-check .nombre { font-weight: 600; font-size: 0.83rem; line-height: 1.35; }
 .lista-check .ambito { font-size: 0.7rem; color: var(--tinta-3); }
@@ -425,4 +425,26 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--muted); bo
 #convocatorias a.titulo { text-underline-offset: .2em; }
 #convocatorias a.titulo:hover { text-decoration: underline; }
 
-:focus-visible { outline: 3px solid #1557a0; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #a3ccff; outline-offset: 3px; }
+
+:root{color-scheme:dark;--radio:16px;--ancho:1440px}
+header .barra{min-height:64px;padding-inline:clamp(16px,3vw,44px)}
+.marca-limpia{display:inline-flex;align-items:center;gap:12px;font-size:1.25rem;letter-spacing:-.035em}
+.marca-limpia:before{content:"";width:34px;height:34px;border-radius:9px;background:repeating-linear-gradient(#89e4cf 0 2px,transparent 2px 7px) center/17px 17px no-repeat,#21433e}
+.titulo-vista{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.055em;line-height:1.08;margin:0 0 24px}
+.espacio{padding:24px clamp(16px,3vw,44px) 56px}
+.pestanas{background:#101c2b}.pestana{min-height:44px}
+.pestana[aria-selected=true]{background:#22433f;color:#adf0df}
+.tarjeta{overflow:hidden}.cabecera h2{font-size:1.06rem}
+.stat .valor{font-variant-numeric:tabular-nums;font-size:clamp(1.8rem,3vw,2.8rem);line-height:1.15;letter-spacing:-.055em}
+.rejilla-stats .tarjeta{border-top:3px solid #82b4ff}.rejilla-stats .tarjeta:nth-child(2){border-top-color:#69d9c2}.rejilla-stats .tarjeta:nth-child(3){border-top-color:#baa2fa}.rejilla-stats .tarjeta:nth-child(4){border-top-color:#f0b780}
+.stat .etiqueta{background:transparent;color:#c3d3e6;padding:0}
+.boton:not(.secundario){color:#0a2925}.boton.secundario{background:#213044}
+.tarjeta-fuente{padding:10px}.lista-convs li{border-radius:10px}
+dialog{color:var(--tinta)}
+@media(min-width:920px){
+ .espacio{display:grid;grid-template-columns:175px minmax(0,1fr);gap:0 clamp(24px,3vw,44px);align-content:start;padding-top:34px}
+ .espacio>.pestanas{grid-column:1;grid-row:1;align-self:start;position:sticky;top:88px;display:flex;flex-direction:column;gap:6px;background:transparent;border:0;padding:0}
+ .espacio .pestana{text-align:left;padding-inline:16px}.espacio .seccion{grid-column:2;grid-row:1;margin:0;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
