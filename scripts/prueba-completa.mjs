@@ -7,14 +7,15 @@ import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { setTimeout as esperar } from "node:timers/promises";
 
-const RAIZ = new URL("..", import.meta.url).pathname;
-let fallos = 0;
+import { fileURLToPath } from "node:url";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-// La batería es idempotente: parte SIEMPRE de una base limpia (si se reutiliza
-// la BD anterior, la deduplicación daría «nuevos=0» y fallarían aserciones).
-rmSync("/tmp/opo-data/prueba-completa.db", { force: true });
-rmSync("/tmp/opo-data/prueba-completa.db-wal", { force: true });
-rmSync("/tmp/opo-data/prueba-completa.db-shm", { force: true });
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+const directorio = mkdtempSync(join(tmpdir(), "boletines-prueba-"));
+const base = join(directorio, "prueba.db");
+let fallos = 0;
 
 function lanzar(comando, args, opciones = {}) {
   return new Promise((resolver) => {
@@ -68,9 +69,9 @@ async function main() {
       stdio: "ignore",
       env: {
         ...process.env,
-        DATABASE_URL: "file:/tmp/opo-data/prueba-completa.db",
+        DATABASE_URL: base,
         PORT: "3000",
-        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${RAIZ}scripts/reloj-fixture.mjs`,
+        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${new URL("./reloj-fixture.mjs", import.meta.url).href}`,
         ENABLE_SCHEDULER: "0",
         PERMITIR_WEBHOOKS_LOCALES: "1",
         BOE_BASE_URL: "http://127.0.0.1:4100",
@@ -83,7 +84,7 @@ async function main() {
     await esperar(1200); // dejar terminar el sembrado
 
     // 4 y 5: contra la app real (misma BD que la app para la limpieza)
-    await paso("Cuádruple respaldo del BOE", "node", ["scripts/prueba-fallback.mjs"], { DATABASE_URL: "file:/tmp/opo-data/prueba-completa.db" });
+    await paso("Cuádruple respaldo del BOE", "node", ["scripts/prueba-fallback.mjs"], { DATABASE_URL: base });
     await paso("E2E del pipeline completo", "node", ["scripts/prueba-e2e.mjs"]);
   } finally {
     app.kill();
@@ -92,7 +93,8 @@ async function main() {
   }
 
   console.log(fallos === 0 ? "\n== BATERÍA COMPLETA: todo pasa ✓" : `\n== BATERÍA COMPLETA: ${fallos} bloque(s) fallido(s) ✗`);
-  process.exit(fallos === 0 ? 0 : 1);
+  process.exitCode = fallos ? 1 : 0;
+  process.on("exit", () => rmSync(directorio, { recursive: true, force: true }));
 }
 
 main().catch((e) => {

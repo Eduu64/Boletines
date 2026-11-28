@@ -321,20 +321,7 @@ td .celda-nofecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .leyenda .punto-verde, .leyenda .punto-ambar, .leyenda .punto-rojo, .leyenda .punto-gris { width: 8px; height: 8px; }
 .punto-gris { background: var(--tinta-3); }
 
-/* ── Consola ─────────────────────────────────────────────────────────────── */
-.consola {
-  background: #0b1220; color: #e2e8f0; border-radius: 10px; padding: 13px;
-  font-family: var(--mono); font-size: 11.5px; line-height: 1.6;
-  height: 18rem; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
-}
-.consola .hora { color: #64748b; }
-.consola .nivel-info { color: #34d399; }
-.consola .nivel-aviso { color: #fbbf24; }
-.consola .nivel-error { color: #f87171; }
-.consola-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-.consola-toolbar select { width: auto; font-size: 0.8rem; padding: 5px 8px; }
-.consola-auto { display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--tinta-3); margin: 0; }
-.consola-auto input { width: 14px; height: 14px; }
+
 
 /* ── Avisos flotantes (toasts) ───────────────────────────────────────────── */
 #avisos { position: fixed; bottom: 16px; right: 16px; z-index: 60; display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
@@ -437,3 +424,5 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--muted); bo
 #convocatorias .fila, #convocatorias .meta { min-width: 0; overflow-wrap: anywhere; }
 #convocatorias a.titulo { text-underline-offset: .2em; }
 #convocatorias a.titulo:hover { text-decoration: underline; }
+
+:focus-visible { outline: 3px solid #1557a0; outline-offset: 3px; }

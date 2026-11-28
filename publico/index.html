@@ -15,8 +15,7 @@
     <div class="barra">
       <span class="marca-limpia">Empleo público</span>
       <nav class="navegacion" aria-label="Navegación principal">
-        <a href="/estado-servicio" title="Estado del servicio">📊 <span class="solo-grande">Estado del servicio</span></a>
-        <span class="insignia-modo" id="insignia-modo" title="Comprobando…"><span class="punto-verde" aria-hidden="true"></span> Boletines reales</span>
+        <span class="insignia-modo" id="insignia-modo" title="Modo de ingesta">Consultando modo…</span>
       </nav>
     </div>
   </header>
@@ -54,7 +53,7 @@
 
       <div class="cuadricula-2 margen-arriba-grande">
         <div class="tarjeta">
-          <div class="cabecera"><h2>🆕 Últimas convocatorias</h2><p class="descripcion">Lo último ingestado de los boletines activos</p></div>
+          <div class="cabecera"><h2>🆕 Últimas convocatorias</h2></div>
           <div class="cuerpo"><ul class="lista-convs" id="ultimas"><li class="vacio">Cargando…</li></ul></div>
         </div>
         <div class="tarjeta">
@@ -75,12 +74,12 @@
     <!-- ══════════ CONVOCATORIAS ══════════ -->
     <section class="seccion oculto" id="convocatorias" role="tabpanel" aria-labelledby="tab-convocatorias">
       <div class="tarjeta">
-        <div class="cabecera"><h2>🔎 Buscador de convocatorias</h2><p class="descripcion">Busca en todo lo ingestado, con filtros por temática, tipo, ámbito, boletín y fecha</p></div>
+        <div class="cabecera"><h2>🔎 Buscador de convocatorias</h2></div>
         <div class="cuerpo">
           <form id="form-busqueda" class="fila fila-filtros">
             <div class="campo-filtro ancho">
               <label for="b-q">Buscar</label>
-              <input type="search" id="b-q" placeholder="Título u organismo…" />
+              <input type="search" maxlength="256" id="b-q" placeholder="Título u organismo…" />
             </div>
             <div class="campo-filtro tematica">
               <label for="b-tematica">Temática</label>
@@ -119,9 +118,10 @@
               <label for="b-hasta">Hasta</label>
               <input type="date" id="b-hasta" />
             </div>
-            <button class="boton" type="submit">🔍 Buscar</button>
+            <button class="boton" type="submit">Buscar</button>
+            <button class="boton secundario" type="reset">Limpiar filtros</button>
           </form>
-          <p class="ayuda" id="c-resumen"></p>
+          <p class="ayuda" role="status" id="c-resumen"></p>
           <ul class="lista-convs lista-larga" id="lista-convocatorias"><li class="vacio">Introduce una búsqueda o pulsa Buscar.</li></ul>
           <div class="fila">
             <button class="boton secundario mini" id="pag-anterior">← Anterior</button>
@@ -184,6 +184,7 @@
 
     <!-- ══════════ SISTEMA ══════════ -->
     <section class="seccion oculto" id="sistema" role="tabpanel" aria-labelledby="tab-sistema">
+      <p><a class="boton secundario" href="/estado-servicio">Estado del servicio</a></p>
       <p><button id="configurar-token" type="button">Token de administración</button></p>
       <div class="cuadricula-2">
         <div class="tarjeta">
@@ -265,24 +266,6 @@
               </ol>
             </div>
           </details>
-        </div>
-      </div>
-
-      <div class="tarjeta margen-arriba-grande">
-        <div class="cabecera fila">
-          <h2>🖥️ Consola del servidor</h2>
-          <div class="consola-toolbar">
-            <select id="consola-nivel">
-              <option value="todos">Todos</option><option value="info">Info</option><option value="aviso">Avisos</option><option value="error">Errores</option>
-            </select>
-            <label class="consola-auto"><input type="checkbox" id="consola-auto" checked /> auto 5 s</label>
-            <button class="boton secundario mini" id="consola-refrescar">Refrescar</button>
-            <button class="boton secundario mini peligro" id="consola-limpiar">Limpiar</button>
-          </div>
-        </div>
-        <div class="cuerpo">
-          <p class="ayuda">Visor de solo lectura de lo que escribe el servidor (equivale a «docker logs»). No permite ejecutar comandos.</p>
-          <div class="consola" id="consola-caja"><span class="texto-suave">Sin mensajes todavía.</span></div>
         </div>
       </div>
 

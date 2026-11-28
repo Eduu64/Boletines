@@ -246,7 +246,7 @@ La app solo inicia conexiones HTTPS (443) hacia los portales oficiales y Discord
 | `ZONA_HORARIA` / `TZ` | `Europe/Madrid` | Zona horaria de los horarios |
 | `BACKFILL_DIAS` | `7` (0-30) | Días que se rellenan si falta la ingesta: al arrancar y, desde la v2.3.17, tras el último horario diario |
 | `DISCORD_BOT_TOKEN` / `DISCORD_CANAL_ID` | — | Bot global (también desde la web) |
-| `ADMIN_TOKEN` | — | Si se define, exige `x-admin-token` en toda escritura de la API y en la consola |
+| `ADMIN_TOKEN` | — | Si se define, exige `x-admin-token` en toda escritura de la API |
 | `LIMITE_MEMORIA` | `256m` | Techo del contenedor (la app ronda 50-80 MB) |
 | `LIMITE_FRONTAL` | `64m` | Techo del contenedor «frontal» del modo reforzado (ronda 40-50 MB) |
 | `PERMITIR_WEBHOOKS_LOCALES` | — | Solo pruebas: permite webhooks `http://127.0.0.1` |
