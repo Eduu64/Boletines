@@ -39,7 +39,7 @@ function tarjetaFuente(f) {
       : f.estado === "sin_datos" && f.fechaBOE
         ? `sin empleo el ${fechaBonita(f.fechaBOE)}`
         : f.estado === "error"
-          ? "revisa la consola"
+          ? "consulta el historial de ingestas"
           : "aún sin ingesta";
   return `<div class="${clase}">
     <div class="fuente-cabecera">
