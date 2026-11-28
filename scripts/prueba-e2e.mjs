@@ -267,9 +267,7 @@ async function main() {
     ok("embed incluye Organismo/Tipo/Ámbito/Boletín", ["Organismo", "Tipo", "Ámbito", "Boletín"].every((n) => campos.includes(n)), campos.join(", "));
   }
 
-  // 11) consola del servidor: registra actividad y no filtra secretos
-  const cons = await json("/api/consola?n=300");
-  ok("consola del servidor con contenido", (cons.data?.total ?? 0) > 0, `líneas=${cons.data?.total}`);
+  ok("Consola retirada", (await json("/api/consola")).status === 404);
 
   // 12) estado general coherente
   const est = await json("/api/estado");
