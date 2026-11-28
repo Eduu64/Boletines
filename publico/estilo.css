@@ -432,3 +432,8 @@ code { font-family: var(--mono); font-size: 0.82em; background: var(--muted); bo
 /* Varios */
 .enlace-pdf { text-decoration: none; font-size: 0.85rem; }
 .enlace-pdf:hover { text-decoration: none; }
+
+:where(button,a,input,select):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#convocatorias .fila, #convocatorias .meta { min-width: 0; overflow-wrap: anywhere; }
+#convocatorias a.titulo { text-underline-offset: .2em; }
+#convocatorias a.titulo:hover { text-decoration: underline; }

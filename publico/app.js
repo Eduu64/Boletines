@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(String(id).replace(/^#/, ""));
 function escapar(texto) {
   const div = document.createElement("div");
   div.textContent = String(texto ?? "");
-  return div.innerHTML;
+  return div.innerHTML.replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
 
 function fechaBonita(f) {
@@ -39,8 +39,20 @@ function aviso(titulo, detalle = "", esError = false) {
   setTimeout(() => caja.remove(), 6500);
 }
 
+let tokenAdmin = "";
+$("configurar-token").addEventListener("click", () => {
+  const candidato = window.prompt("Token de administración de Boletines. Déjalo vacío para quitarlo de esta pestaña.");
+  if (candidato === null) return;
+  tokenAdmin = candidato.trim();
+  cargarConsola();
+});
+
 async function api(ruta, opciones = {}) {
-  const res = await fetch(ruta, { cache: "no-store", ...opciones });
+  const headers = new Headers(opciones.headers);
+  if (tokenAdmin && ((opciones.method ?? "GET").toUpperCase() !== "GET" || ruta.startsWith("/api/consola"))) {
+    headers.set("x-admin-token", tokenAdmin);
+  }
+  const res = await fetch(ruta, { cache: "no-store", ...opciones, headers });
   const datos = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(datos.error ?? `HTTP ${res.status}`), { estado: res.status, datos });
   return datos;
@@ -223,14 +235,24 @@ async function recargarEstado() {
 
 // ─── Panel: últimas convocatorias + ingesta ─────────────────────────────────
 
+function enlaceOficial(valor) {
+  try {
+    const url = new URL(valor);
+    return ["https:", "http:"].includes(url.protocol) ? escapar(url.href) : "";
+  } catch {
+    return "";
+  }
+}
+
 function itemConvocatoria(c, conFuente) {
-  const url = escapar(c.urlHtml ?? c.urlPdf ?? "#");
+  const pdf = enlaceOficial(c.urlPdf);
+  const url = enlaceOficial(c.urlHtml) || pdf || "#";
   const chip = conFuente ? `<span class="etiqueta chip-fuente ${claseChipFuente(c.fuente)}">${escapar((c.fuente ?? "").toUpperCase())}</span>` : "";
   const ambito = c.ambito ? `<span class="etiqueta neutra">${escapar(ETIQUETAS_AMBITO[c.ambito] ?? c.ambito)}</span>` : "";
   return `<li>
     <div class="fila">
       <a class="titulo" href="${url}" target="_blank" rel="noreferrer">${escapar(c.titulo)}</a>
-      ${c.urlPdf ? `<a class="enlace-pdf" href="${escapar(c.urlPdf)}" target="_blank" rel="noreferrer" aria-label="PDF" title="Abrir PDF">📄</a>` : ""}
+      ${pdf ? `<a class="enlace-pdf" href="${pdf}" target="_blank" rel="noreferrer" aria-label="PDF" title="Abrir PDF">📄</a>` : ""}
     </div>
     <div class="meta">
       <span class="etiqueta fuente">${escapar(ETIQUETAS_TIPO[c.tipo] ?? c.tipo)}</span>
@@ -354,7 +376,9 @@ async function rellenarSelectorTematicas() {
   } catch {}
 }
 
+let busquedaActual = 0;
 async function cargarConvocatorias() {
+  const solicitud = ++busquedaActual;
   rellenarSelectorFuentes();
   await rellenarSelectorTematicas();
   const params = new URLSearchParams({ pagina: String(paginaConvs) });
@@ -367,6 +391,7 @@ async function cargarConvocatorias() {
   if ($("b-hasta").value) params.set("hasta", $("b-hasta").value.replaceAll("-", ""));
   try {
     const datos = await api(`/api/convocatorias?${params.toString()}`);
+    if (solicitud !== busquedaActual) return;
     $("c-resumen").textContent = `${datos.total} resultado${datos.total === 1 ? "" : "s"}`;
     $("pag-info").textContent = `Página ${datos.pagina} de ${datos.paginas}`;
     $("pag-anterior").disabled = datos.pagina <= 1;
@@ -378,7 +403,7 @@ async function cargarConvocatorias() {
     }
     caja.innerHTML = datos.items.map((c) => itemConvocatoria(c, true)).join("");
   } catch (e) {
-    aviso("No se pudo buscar", e.message, true);
+    if (solicitud === busquedaActual) aviso("No se pudo buscar", e.message, true);
   }
 }
 
@@ -452,7 +477,7 @@ async function cargarAlertas() {
           · ámbito ${escapar(a.ambito)}
           · 📰 ${a.boletines?.length ? a.boletines.map((b) => escapar(nombreBoletin(b))).join(", ") : "todos los boletines"}
           ${a.soloConvocatorias ? " · solo convocatorias" : " · cualquier comunicación"}
-          ${a.webhook ? " · webhook propio" : ""}
+          ${a.tieneWebhook ? " · webhook propio" : ""}
           ${a.canalId ? ` · canal ${escapar(a.canalId)}` : ""}
         </div>
         <div class="meta">
@@ -514,7 +539,9 @@ $("lista-alertas").addEventListener("click", async (ev) => {
     $("e-organismo").value = a.organismo ?? "";
     marcarBoletines("#e-boletines", a.boletines);
     $("e-solo").checked = a.soloConvocatorias !== false;
-    $("e-webhook").value = a.webhook ?? "";
+    $("e-webhook").value = "";
+    $("e-webhook").placeholder = a.tieneWebhook ? "Webhook guardado" : "";
+    $("e-quitar-webhook").checked = false;
     $("e-canal").value = a.canalId ?? "";
     $("dialogo-alerta").showModal();
   }
@@ -595,7 +622,7 @@ $("e-guardar").addEventListener("click", async (ev) => {
     organismo: $("e-organismo").value || null,
     soloConvocatorias: $("e-solo").checked,
     boletines: boletinesMarcados("#e-boletines"),
-    webhook: $("e-webhook").value || null,
+    webhook: $("e-quitar-webhook").checked ? null : ($("e-webhook").value.trim() || undefined),
     canalId: $("e-canal").value || null,
   };
   try {

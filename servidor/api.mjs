@@ -1,7 +1,7 @@
 // Servidor HTTP (node:http, sin frameworks) + enrutador de la API + estáticos.
 // Seguridad:
 // · Cabeceras duras + CSP estricta (script/style/img/connect solo 'self').
-// · ADMIN_TOKEN (si está definido) exige cabecera x-admin-token (o ?token=)
+// · ADMIN_TOKEN (si está definido) exige cabecera x-admin-token
 //   para toda escritura y para leer /api/consola. Comparación en tiempo
 //   constante (node:crypto.timingSafeEqual).
 // · Cuerpo JSON con tope de tamaño; rutas/methods cerrados por defecto.
@@ -16,7 +16,7 @@ import { join, normalize, extname } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-import { asegurarEsquema, obtenerFila, todas, ejecutar, nuevoId, hoyIsoUtc, normalizarBooleanos } from "./bd.mjs";
+import { bd, asegurarEsquema, obtenerFila, todas, ejecutar, nuevoId, hoyIsoUtc, normalizarBooleanos } from "./bd.mjs";
 import { ejecutarIngesta, fechaHoyMadrid, obtenerAjustes, probarDestino, ingestaEnCurso } from "./ingesta.mjs";
 import { estadoScheduler } from "./scheduler.mjs";
 import { leerConsola, limpiarConsola } from "./consola.mjs";
@@ -60,10 +60,10 @@ function igualConstante(a, b) {
   return timingSafeEqual(ba, bb);
 }
 
-function autorizado(req, url) {
+function autorizado(req) {
   const token = process.env.ADMIN_TOKEN;
   if (!token) return true;
-  const recibido = req.headers["x-admin-token"] || url.searchParams.get("token") || "";
+  const recibido = req.headers["x-admin-token"] || "";
   return recibido && igualConstante(recibido, token);
 }
 
@@ -308,69 +308,68 @@ async function apiIngesta(req, res, url) {
   });
 }
 
+function normalizarBusqueda(texto) {
+  return (texto ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+bd.function("buscar_normalizado", { deterministic: true }, normalizarBusqueda);
+bd.function("coincide_tematica", { deterministic: true }, (titulo, departamento, id) =>
+  Number(itemEnTematica(titulo, departamento, tematicaPorId(id))));
+
+function fechaFiltro(valor) {
+  if (!valor) return "";
+  if (!/^(?:\d{8}|\d{4}-\d{2}-\d{2})$/.test(valor)) return null;
+  const compacta = valor.replaceAll("-", "");
+  const iso = compacta.replace(/^(....)(..)(..)$/, "$1-$2-$3");
+  const fecha = new Date(iso + "T00:00:00Z");
+  return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === iso ? compacta : null;
+}
+
 async function apiConvocatorias(res, url) {
   const p = url.searchParams;
   const q = (p.get("q") || "").trim();
-  const tipo = p.get("tipo") || "";
-  const ambito = p.get("ambito") || "";
-  const fuente = p.get("fuente") || "";
-  const tematica = tematicaPorId(p.get("tematica") || "");
-  const desde = (p.get("desde") || "").replace(/\D/g, "");
-  const hasta = (p.get("hasta") || "").replace(/\D/g, "");
-  const pagina = Math.max(parseInt(p.get("pagina") || "1", 10) || 1, 1);
+  const idTematica = p.get("tematica") || "";
+  const tematica = idTematica ? tematicaPorId(idTematica) : null;
+  const desde = fechaFiltro(p.get("desde"));
+  const hasta = fechaFiltro(p.get("hasta"));
+  const paginaTexto = p.get("pagina") || "1";
+  const pagina = Number(paginaTexto);
+  if (desde === null || hasta === null || (desde && hasta && desde > hasta) ||
+      (idTematica && !tematica) || q.length > 256 || !/^\d+$/.test(paginaTexto) ||
+      !Number.isSafeInteger(pagina) || pagina < 1 || pagina > Math.floor(Number.MAX_SAFE_INTEGER / TAM_PAGINA)) {
+    return json(res, 400, { error: "Comprueba la búsqueda, las fechas, la temática y la página" });
+  }
 
   const condiciones = [];
   const params = [];
-  if (tipo) {
-    condiciones.push("tipo = ?");
-    params.push(tipo);
-  }
-  if (ambito) {
-    condiciones.push("ambito = ?");
-    params.push(ambito);
-  }
-  if (fuente) {
-    condiciones.push("fuente = ?");
-    params.push(fuente);
-  }
-  if (desde) {
-    condiciones.push("fechaBOE >= ?");
-    params.push(desde);
-  }
-  if (hasta) {
-    condiciones.push("fechaBOE <= ?");
-    params.push(hasta);
+  for (const [columna, operador, valor] of [
+    ["tipo", "=", p.get("tipo")],
+    ["ambito", "=", p.get("ambito")],
+    ["fuente", "=", p.get("fuente")],
+    ["fechaBOE", ">=", desde],
+    ["fechaBOE", "<=", hasta],
+  ]) {
+    if (!valor) continue;
+    condiciones.push(`${columna} ${operador} ?`);
+    params.push(valor);
   }
   if (q) {
-    condiciones.push("(titulo LIKE ? ESCAPE '\\' OR departamento LIKE ? ESCAPE '\\')");
-    const escapado = q.replace(/[\\%_]/g, (c) => `\\${c}`);
-    params.push(`%${escapado}%`, `%${escapado}%`);
+    condiciones.push("(instr(buscar_normalizado(titulo), ?) > 0 OR instr(buscar_normalizado(departamento), ?) > 0)");
+    const termino = normalizarBusqueda(q);
+    params.push(termino, termino);
   }
-  const donde = condiciones.length > 0 ? `WHERE ${condiciones.join(" AND ")}` : "";
-  // Temática (v2.3.15): keywords con substring sin acentos sobre título +
-  // organismo. SQLite no sabe quitar acentos en LIKE, así que se filtra en JS:
-  // primero la consulta SQL con el resto de condiciones (sin LIMIT), luego el
-  // filtro de temática y la paginación en memoria. La base es personal (y se
-  // purga), con miles de filas como mucho: es barato. Tope de seguridad 20000.
-  if (!tematica) {
-    const total = obtenerFila(`SELECT COUNT(*) AS n FROM Convocatoria ${donde}`, ...params).n;
-    const items = todas(
-      `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC LIMIT ? OFFSET ?`,
-      ...params,
-      TAM_PAGINA,
-      (pagina - 1) * TAM_PAGINA
-    ).map(normalizarBooleanos);
-    json(res, 200, { total, pagina, paginas: Math.max(Math.ceil(total / TAM_PAGINA), 1), items });
-    return;
+  if (tematica) {
+    condiciones.push("coincide_tematica(titulo, departamento, ?) = 1");
+    params.push(tematica.id);
   }
-  const filas = todas(
-    `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC LIMIT 20000`,
-    ...params
-  );
-  const coinciden = filas.filter((f) => itemEnTematica(f.titulo, f.departamento, tematica));
-  const total = coinciden.length;
-  const items = coinciden.slice((pagina - 1) * TAM_PAGINA, pagina * TAM_PAGINA).map(normalizarBooleanos);
-  json(res, 200, { total, pagina, paginas: Math.max(Math.ceil(total / TAM_PAGINA), 1), items, tematica: tematica.id });
+  const donde = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
+  const total = obtenerFila(`SELECT COUNT(*) AS n FROM Convocatoria ${donde}`, ...params).n;
+  const items = todas(
+    `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ? OFFSET ?`,
+    ...params, TAM_PAGINA, (pagina - 1) * TAM_PAGINA
+  ).map(normalizarBooleanos);
+  json(res, 200, { total, pagina, paginas: Math.max(Math.ceil(total / TAM_PAGINA), 1), items,
+    ...(tematica ? { tematica: tematica.id } : {}) });
 }
 
 function validarCuerpoAlerta(c) {
@@ -403,14 +402,18 @@ function validarCuerpoAlerta(c) {
   return { nombre, keywords, modoKeywords, organismo, ambito, soloConvocatorias, activa, webhook, canalId, boletines, errores };
 }
 
+function alertaPublica(alerta) {
+  const { webhook, ...datos } = normalizarBooleanos(alerta);
+  return { ...datos, tieneWebhook: Boolean(webhook), boletines: boletinesDe(datos) };
+}
+
 async function apiAlertas(req, res) {
   if (req.method === "GET") {
     const hace7dias = new Date(Date.now() - 7 * 86400000).toISOString();
     const alertas = todas(`SELECT * FROM Alerta ORDER BY createdAt DESC`).map((a) => {
-      const normalizada = normalizarBooleanos(a);
+      const normalizada = alertaPublica(a);
       return {
         ...normalizada,
-        boletines: boletinesDe(normalizada), // v2.3.19: JSON de la BD → array
         stats: {
           totalNotificaciones: obtenerFila(`SELECT COUNT(*) AS n FROM Notificacion WHERE alertaId = ?`, a.id).n,
           ok7dias: obtenerFila(`SELECT COUNT(*) AS n FROM Notificacion WHERE alertaId = ? AND estado = 'ok' AND enviadoAt >= ?`, a.id, hace7dias).n,
@@ -450,7 +453,7 @@ async function apiAlertas(req, res) {
     datos.boletines
   );
   const creada = normalizarBooleanos(obtenerFila(`SELECT * FROM Alerta WHERE id = ?`, id));
-  json(res, 201, { alerta: { ...creada, boletines: boletinesDe(creada) } });
+  json(res, 201, { alerta: alertaPublica(creada) });
 }
 
 async function apiAlertaId(req, res, url, id) {
@@ -523,7 +526,7 @@ async function apiAlertaId(req, res, url, id) {
       ejecutar(`UPDATE Alerta SET ${asignaciones.join(", ")} WHERE id = ?`, ...Object.values(datos), id);
     }
     const actualizada = normalizarBooleanos(obtenerFila(`SELECT * FROM Alerta WHERE id = ?`, id));
-    json(res, 200, { alerta: { ...actualizada, boletines: boletinesDe(actualizada) } });
+    json(res, 200, { alerta: alertaPublica(actualizada) });
     return;
   }
   json(res, 405, { error: "Método no permitido" });
@@ -697,7 +700,7 @@ async function gestionar(req, res) {
     if (ruta.startsWith("/api/")) {
       const escritura = metodo !== "GET" && metodo !== "HEAD";
       const requiereToken = escritura || ruta === "/api/consola";
-      if (requiereToken && !autorizado(req, url)) {
+      if (requiereToken && !autorizado(req)) {
         json(res, 401, { error: "Falta el token de administración (cabecera x-admin-token)" });
         return;
       }

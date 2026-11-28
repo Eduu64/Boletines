@@ -184,6 +184,7 @@
 
     <!-- ══════════ SISTEMA ══════════ -->
     <section class="seccion oculto" id="sistema" role="tabpanel" aria-labelledby="tab-sistema">
+      <p><button id="configurar-token" type="button">Token de administración</button></p>
       <div class="cuadricula-2">
         <div class="tarjeta">
           <div class="cabecera"><h2>⚙️ Ajustes generales</h2><p class="descripcion">Configuración de la ingesta y de Discord</p></div>
@@ -322,7 +323,7 @@
         <p class="ayuda">Sin marcar ninguno = todos los boletines activos.</p>
       </div>
       <div class="interruptor"><label for="e-solo">Solo convocatorias</label><input type="checkbox" id="e-solo" /></div>
-      <div class="campo"><label for="e-webhook">Webhook de Discord</label><input id="e-webhook" /></div>
+      <div class="campo"><label for="e-webhook">Webhook de Discord</label><input id="e-webhook" type="password" autocomplete="off" /><label><input id="e-quitar-webhook" type="checkbox" /> Eliminar webhook guardado</label></div>
       <div class="campo"><label for="e-canal">ID de canal</label><input id="e-canal" /></div>
       <div class="pie-formulario">
         <button class="boton secundario" value="cancelar" formnovalidate>Cancelar</button>
