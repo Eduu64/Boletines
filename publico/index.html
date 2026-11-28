@@ -188,9 +188,33 @@
     <!-- ══════════ SISTEMA ══════════ -->
     <section class="seccion oculto" id="sistema" role="tabpanel" aria-labelledby="tab-sistema">
       <h1 class="titulo-vista">Sistema</h1>
-      <p><a class="boton secundario" href="/estado-servicio">Estado del servicio</a></p>
-      <p><button id="configurar-token" type="button">Token de administración</button></p>
-      <div class="cuadricula-2">
+      <div class="acciones-sistema"><a class="boton secundario" href="/estado-servicio">Estado del servicio</a>
+      <button class="boton secundario" id="configurar-token" type="button">Token de administración</button></div>
+      <div class="sistema-cajas">
+          <div class="tarjeta margen-arriba">
+            <div class="cabecera"><h2>Programación automática</h2></div>
+            <div class="cuerpo">
+              <p class="texto-normal" id="sched-estado"></p>
+              <p class="ayuda">Si el servidor arranca después de las 09:00, comprueba el registro del día y ejecuta la ingesta pendiente.</p>
+              <p class="ayuda" id="sched-ultima"></p>
+            </div>
+          </div>
+
+
+          <div class="tarjeta">
+            <div class="cabecera"><h2>Ingesta manual</h2><p class="descripcion">Ejecuta la ingesta de los boletines activos cuando quieras</p></div>
+            <div class="cuerpo">
+              <div class="fila">
+                <div class="campo-filtro ancho">
+                  <label for="aj-fecha">Fecha de los boletines (vacío = hoy)</label>
+                  <input type="date" id="aj-fecha" />
+                </div>
+                <button class="boton" id="boton-ingestar-fecha">Ejecutar</button>
+              </div>
+              <div id="resultado-ingesta-2"></div>
+            </div>
+          </div>
+
         <div class="tarjeta">
           <div class="cabecera"><h2>Ajustes generales</h2><p class="descripcion">Configuración de la ingesta y de Discord</p></div>
           <div class="cuerpo">
@@ -207,31 +231,6 @@
             <div class="botones-fila"><button class="boton" id="boton-guardar-ajustes">💾 Guardar ajustes</button><button class="boton secundario" id="boton-probar-bot">🔊 Probar bot</button></div>
           </div>
         </div>
-
-        <div>
-          <div class="tarjeta">
-            <div class="cabecera"><h2>Ingesta manual</h2><p class="descripcion">Ejecuta la ingesta de los boletines activos cuando quieras</p></div>
-            <div class="cuerpo">
-              <div class="fila">
-                <div class="campo-filtro ancho">
-                  <label for="aj-fecha">Fecha de los boletines (vacío = hoy)</label>
-                  <input type="date" id="aj-fecha" />
-                </div>
-                <button class="boton" id="boton-ingestar-fecha">Ejecutar</button>
-              </div>
-              <div id="resultado-ingesta-2"></div>
-            </div>
-          </div>
-
-          <div class="tarjeta margen-arriba">
-            <div class="cabecera"><h2>Programación automática</h2></div>
-            <div class="cuerpo">
-              <p class="texto-normal" id="sched-estado"></p>
-              <p class="ayuda">Ingestas diarias a las 09:00 con reintento a las 11:35 (hora de España). Si el servidor está apagado a esa hora no se pierde nada: al arrancar, la app comprueba qué días faltan (últimos 7 por defecto, <code>BACKFILL_DIAS</code>) y los ingesta de más antiguo a más reciente.</p>
-              <p class="ayuda" id="sched-ultima"></p>
-            </div>
-          </div>
-
           <div class="tarjeta margen-arriba">
             <div class="cabecera"><h2>Boletines activos</h2><p class="descripcion">Cada ingesta consulta estos boletines oficiales; un fallo no impide al resto</p></div>
             <div class="cuerpo">
@@ -270,9 +269,7 @@
               </ol>
             </div>
           </details>
-        </div>
       </div>
-
       <div class="tarjeta margen-arriba-grande">
         <div class="cabecera"><h2>Registro de ingestas</h2><p class="descripcion">Últimos 15 intentos (programados, manuales y de arranque)</p></div>
         <div class="cuerpo tabla-envoltorio">

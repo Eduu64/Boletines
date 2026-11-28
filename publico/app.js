@@ -81,7 +81,7 @@ function insigniaModo() {
   const demo = estado?.ajustes?.fuente === "demo";
   $("insignia-modo").innerHTML = demo
     ? `<span class="punto-ambar" aria-hidden="true"></span> Modo demo`
-    : `<span class="punto-verde" aria-hidden="true"></span> Boletines reales`;
+    : `<span class="punto-verde" aria-hidden="true"></span> Boletines`;
   $("insignia-modo").title = demo ? "Modo demo con datos de ejemplo" : "Ingesta de boletines oficiales activada";
 }
 
@@ -143,10 +143,10 @@ function pintarEstado() {
     ? `Programación: <b>${escapar(horarios)}</b> (${escapar(estado.scheduler.zona ?? "")})`
     : "desactivada (puedes ingestar a mano o activarla con ENABLE_SCHEDULER=1)";
   $("sched-estado").innerHTML = activo
-    ? `Activo · horarios <code>${escapar(horarios)}</code> (${escapar(estado.scheduler.zona ?? "")})`
+    ? `Activo · <code>${escapar(horarios)}</code> (${escapar(estado.scheduler.zona ?? "")})`
     : "Desactivado. Actívalo en Docker con la variable <code>ENABLE_SCHEDULER=1</code> (ya viene así en el docker-compose).";
   const ue = estado.scheduler?.ultimaEjecucion;
-  $("sched-ultima").textContent = ue ? `Última ejecución del cron: BOE ${fechaBonita(ue.fecha)} → ${ue.estado} en ${(ue.duracionMs / 1000).toFixed(1)} s` : "";
+  $("sched-ultima").textContent = ue ? `Última ingesta automática: BOE ${fechaBonita(ue.fecha)} → ${ue.estado} en ${(ue.duracionMs / 1000).toFixed(1)} s` : "";
 
   // Último log del panel
   const log = estado.logs?.[0];

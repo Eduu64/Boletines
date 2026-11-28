@@ -47,7 +47,7 @@ node servidor/indice.mjs    # panel en http://localhost:3000
 ## Novedades v2.3.17
 
 - **Proxy en bucle de reinicio arreglado** («Squid is already running: Found fresh instance pid file (/tmp/squid.pid) with pid 1»): la capa escribible del contenedor sobrevive al reinicio (solo se borra al recrerarlo), así que el pid file que el Squid anterior dejó en `/tmp` seguía ahí tras un reinicio del daemon o de la máquina; el Squid nuevo nace otra vez como pid 1, lee ese fichero, ve «un proceso vivo con ese pid» (él mismo) y muere — y Docker lo relanza en bucle infinito. Síntoma doble: `docker ps` con el proxy en `Restarting` todo el rato y **toda la salida de la app fallando** («Sin conexión con Discord: fetch failed» — las peticiones a Discord atraviesan ese proxy). Ahora un script de entrada (`proxy/entrada.sh`) borra los pid files residuales antes de arrancar; en este contenedor no puede haber otro Squid (el CMD es el único proceso), así que el borrado es siempre seguro y el healthcheck sigue funcionando. Arreglo inmediato sin actualizar: `docker compose -f docker-compose.reforzado.yml up -d --force-recreate proxy`.
-- **Relleno de días perdidos ampliado y diario**: la ventana de recuperación (`BACKFILL_DIAS`) estaba limitada a 14 días — ahora admite hasta **30** (con `BACKFILL_DIAS=20` en el `.env` ya tienes tus 20). Y ya no hace falta reiniciar el contenedor para recuperar un día fallido: tras el **último horario diario** de ingesta (por defecto las 11:35), el planificador comprueba los últimos N días y reingesta los que no tengan registro correcto (hoy no: acaba de intentarse). Igual que siempre: solo días sin ingesta «ok», de más antiguo a más reciente, idempotente y sin notificaciones duplicadas (los anuncios ya guardados se saltan).
+- **Relleno de días perdidos ampliado y diario**: la ventana de recuperación (`BACKFILL_DIAS`) estaba limitada a 14 días — ahora admite hasta **30** (con `BACKFILL_DIAS=20` en el `.env` ya tienes tus 20). Y ya no hace falta reiniciar el contenedor para recuperar un día fallido: tras completar la ingesta diaria, el planificador comprueba los últimos N días y reingesta los que no tengan registro correcto (hoy no: acaba de intentarse). Igual que siempre: solo días sin ingesta «ok», de más antiguo a más reciente, idempotente y sin notificaciones duplicadas (los anuncios ya guardados se saltan).
 - Imágenes etiquetadas `2.3.17` en el compose (iban rezagadas en `2.3.12` desde la v2.3.13: al actualizar, las tres se recrean limpias).
 
 ## Novedades v2.3.16
@@ -166,7 +166,7 @@ node servidor/indice.mjs    # panel en http://localhost:3000
 | **Alertas** | Palabras clave (modo «todas»/«cualquiera»), organismo, ámbito, solo-convocatorias; matching sin acentos ni puntuación |
 | **Avisos** | Discord: bot global (token + canal) o webhook por alerta. Reintentos ante rate-limit |
 | **Base de datos** | SQLite con `node:sqlite` (integrada en Node). WAL, esquema idempotente, compatible con la v1.2.0 (misma base se reutiliza). Vive en el volumen Docker `opoalerta-data` (permisos correctos sin tocar el host) |
-| **Programador** | Cron propio (5 campos, `* , - /`) dentro del proceso. Ingesta 09:00 + reintento 11:35 (hora de España) y *backfill* de los días perdidos al arrancar |
+| **Programador** | Una ingesta a las 09:00 locales. Recuperación al arrancar, comprobación cada 20 segundos y reintento tras 15 minutos si fallan todas las fuentes. |
 | **Seguridad** | CSP estricta (todo `self`, sin inline), `X-Frame-Options DENY`, `nosniff`, `Referrer-Policy`, webhook solo Discord (o localhost en pruebas), comparación de token en tiempo constante, límite de escrituras por IP, usuario no root, `cap_drop ALL` |
 
 ## Fuentes y cómo se leen
@@ -242,7 +242,6 @@ La app solo inicia conexiones HTTPS (443) hacia los portales oficiales y Discord
 | `PUERTO_PUBLICADO` | `0.0.0.0` | Interfaz donde Docker publica el panel: `0.0.0.0` todas (el filtro de entrada rechaza a internet); `<IP-LAN>` solo la interfaz local, aún más estricto |
 | `CORTAFUEGOS_ENTRADA` | `lan` | El panel solo se sirve a IPs privadas (tu LAN); una IP pública recibe un 403. `off` lo desactiva |
 | `ENABLE_SCHEDULER` | `1` | Ingesta programada dentro del proceso |
-| `HORARIO_INGESTA` | `0 9 * * *,35 11 * * *` | Expresiones cron (admite varias y comas de campo) |
 | `ZONA_HORARIA` / `TZ` | `Europe/Madrid` | Zona horaria de los horarios |
 | `BACKFILL_DIAS` | `7` (0-30) | Días que se rellenan si falta la ingesta: al arrancar y, desde la v2.3.17, tras el último horario diario |
 | `DISCORD_BOT_TOKEN` / `DISCORD_CANAL_ID` | — | Bot global (también desde la web) |

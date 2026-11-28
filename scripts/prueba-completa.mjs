@@ -51,6 +51,7 @@ async function esperarPuerto(url, intentos = 40) {
 }
 
 async function main() {
+  await paso("Programación diaria y recuperación", "node", ["--test", "scripts/prueba-programacion.mjs"]);
   // 1 y 2: sin servidor
   await paso("Fixtures: 16 parsers con datos reales", "node", ["scripts/prueba-fixtures.mjs"]);
   await paso("Matching offline (personal laboral incluido)", "node", ["scripts/test-matching-e2e.js"]);

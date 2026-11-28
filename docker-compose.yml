@@ -7,7 +7,6 @@ services:
     environment:
       DATABASE_URL: file:/app/data/opoalerta.db
       ENABLE_SCHEDULER: ${ENABLE_SCHEDULER:-1}
-      HORARIO_INGESTA: ${HORARIO_INGESTA:-0 9 * * *,35 11 * * *}
       ZONA_HORARIA: ${ZONA_HORARIA:-Europe/Madrid}
       BACKFILL_DIAS: ${BACKFILL_DIAS:-7}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}

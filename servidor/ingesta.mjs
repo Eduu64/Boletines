@@ -345,7 +345,7 @@ export async function backfillArranque() {
   const dias = diasBackfill();
   for (let i = dias - 1; i >= 0; i--) {
     const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(new Date(Date.now() - i * 86400000)).replace(/-/g, "");
-    const yaOk = obtenerFila(`SELECT id FROM IngestaLog WHERE fechaBOE = ? AND estado = 'ok' LIMIT 1`, fecha);
+    const yaOk = obtenerFila(`SELECT id FROM IngestaLog WHERE fechaBOE = ? AND estado IN ('ok', 'sin_datos') LIMIT 1`, fecha);
     if (yaOk) continue;
     try {
       await ejecutarIngesta({ fecha, origen: i === 0 ? "arranque" : "reintento" });
@@ -368,7 +368,7 @@ export async function backfillDiario() {
   const dias = diasBackfill();
   for (let i = dias - 1; i >= 1; i--) {
     const fecha = new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(new Date(Date.now() - i * 86400000)).replace(/-/g, "");
-    const yaOk = obtenerFila(`SELECT id FROM IngestaLog WHERE fechaBOE = ? AND estado = 'ok' LIMIT 1`, fecha);
+    const yaOk = obtenerFila(`SELECT id FROM IngestaLog WHERE fechaBOE = ? AND estado IN ('ok', 'sin_datos') LIMIT 1`, fecha);
     if (yaOk) continue;
     try {
       await ejecutarIngesta({ fecha, origen: "reintento" });
