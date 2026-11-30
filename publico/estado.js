@@ -54,10 +54,13 @@ function tarjetaFuente(f) {
 // Último JSON pintado (sin la RAM, que siempre fluctúa): si el estado no ha
 // cambiado desde el sondeo anterior, no se repinta nada (v2.3.11).
 let ultimoEstado = null;
+let cargando = false;
 
 async function cargar() {
+  if (cargando) return;
+  cargando = true;
   try {
-    const res = await fetch("/api/estado", { cache: "no-store" });
+    const res = await fetch("/api/estado", { cache: "no-store", signal: AbortSignal.timeout(10000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const datos = await res.json();
     const texto = JSON.stringify({ ...datos, ram: null });
@@ -92,9 +95,12 @@ async function cargar() {
       )
       .join("");
   } catch (e) {
+    ultimoEstado = null;
     const cuerpo = $("tabla-fuentes").querySelector("tbody");
     $("salud-fuentes").innerHTML = "";
     cuerpo.innerHTML = `<tr><td colspan="5" class="vacio">No se pudo leer el estado del servicio (${escapar(e.message)}). ¿Está el servidor en marcha?</td></tr>`;
+  } finally {
+    cargando = false;
   }
 }
 

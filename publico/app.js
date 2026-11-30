@@ -217,10 +217,13 @@ function pintarLogs() {
 // Último JSON pintado (sin la RAM, que siempre fluctúa): si el estado no ha
 // cambiado desde el sondeo anterior, no se repinta nada (v2.3.11).
 let estadoSerializado = null;
+let peticionesEstado = 0;
 
-async function recargarEstado() {
+async function recargarEstado(enSegundoPlano = false) {
+  if (enSegundoPlano && peticionesEstado) return;
+  peticionesEstado++;
   try {
-    const datos = await api("/api/estado");
+    const datos = await api("/api/estado", { signal: AbortSignal.timeout(10000) });
     const texto = JSON.stringify({ ...datos, ram: null });
     if (texto === estadoSerializado) return;
     estadoSerializado = texto;
@@ -230,6 +233,8 @@ async function recargarEstado() {
     if (e.estado === 401) {
       $("insignia-modo").innerHTML = `<span class="punto-ambar"></span> Token admin requerido`;
     }
+  } finally {
+    peticionesEstado--;
   }
 }
 
@@ -736,11 +741,11 @@ $("boton-verificar-fuentes").addEventListener("click", async () => {
 recargarEstado().then(cargarUltimas);
 // Sondeo en pausa mientras la pestaña del navegador no esté visible; refresco
 // inmediato al volver a ella (v2.3.11).
-setInterval(() => { if (!document.hidden) recargarEstado(); }, 45000);
+setInterval(() => { if (!document.hidden) recargarEstado(true); }, 45000);
 // Mientras hay una ingesta en marcha, refresco rápido para que el panel
 // reaccione en cuanto termine (botones, franja de boletines y listas).
-setInterval(() => { if (!document.hidden && estado?.ingestaEnCurso) recargarEstado(); }, 4000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) recargarEstado(); });
+setInterval(() => { if (!document.hidden && estado?.ingestaEnCurso) recargarEstado(true); }, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) recargarEstado(true); });
 
 document.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
   const actual = pestanas.indexOf(event.target.getAttribute("aria-controls"));
