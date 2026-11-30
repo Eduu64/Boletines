@@ -285,6 +285,7 @@ async function cargarUltimas() {
 
 async function ingestarAhora(origen = "manual", fecha = undefined) {
   ingestaManualEnMarcha = true;
+  programarEstado();
   refrescarBotonesIngesta();
   try {
     const datos = await api("/api/ingesta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fecha ? { fecha } : {}) });
@@ -741,11 +742,26 @@ $("boton-verificar-fuentes").addEventListener("click", async () => {
 recargarEstado().then(cargarUltimas);
 // Sondeo en pausa mientras la pestaña del navegador no esté visible; refresco
 // inmediato al volver a ella (v2.3.11).
-setInterval(() => { if (!document.hidden) recargarEstado(true); }, 45000);
-// Mientras hay una ingesta en marcha, refresco rápido para que el panel
-// reaccione en cuanto termine (botones, franja de boletines y listas).
-setInterval(() => { if (!document.hidden && estado?.ingestaEnCurso) recargarEstado(true); }, 4000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) recargarEstado(true); });
+let temporizadorEstado;
+function programarEstado() {
+  clearTimeout(temporizadorEstado);
+  if (document.hidden || !navigator.onLine) return;
+  temporizadorEstado = setTimeout(actualizarEstadoVisible, (ingestaManualEnMarcha || estado?.ingestaEnCurso) ? 4000 : 45000);
+}
+
+async function actualizarEstadoVisible() {
+  if (document.hidden || !navigator.onLine) return;
+  await recargarEstado(true);
+  programarEstado();
+}
+
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(temporizadorEstado);
+  actualizarEstadoVisible();
+});
+window.addEventListener("offline", programarEstado);
+window.addEventListener("online", actualizarEstadoVisible);
+programarEstado();
 
 document.querySelector('[role="tablist"]').addEventListener("keydown", (event) => {
   const actual = pestanas.indexOf(event.target.getAttribute("aria-controls"));
