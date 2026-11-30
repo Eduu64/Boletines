@@ -309,7 +309,7 @@ td .celda-nofecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tarjeta-fuente .fuente-id { font-family: var(--mono); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.02em; }
 .tarjeta-fuente .fuente-estado { margin-left: auto; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 .tarjeta-fuente .fuente-dato { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.tarjeta-fuente .fuente-sub { font-size: 0.68rem; color: var(--tinta-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tarjeta-fuente .fuente-sub { font-size: 0.72rem; color: var(--tinta-3); line-height: 1.4; overflow-wrap: anywhere; }
 .estado-ok .fuente-estado { background: var(--verde); box-shadow: 0 0 0 3px var(--verde-suave); }
 .estado-sin_datos .fuente-estado { background: var(--ambar); box-shadow: 0 0 0 3px #fef3c7; }
 .estado-error .fuente-estado { background: var(--rojo); box-shadow: 0 0 0 3px #fee2e2; }

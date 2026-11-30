@@ -81,7 +81,7 @@ function insigniaModo() {
   const demo = estado?.ajustes?.fuente === "demo";
   $("insignia-modo").innerHTML = demo
     ? `<span class="punto-ambar" aria-hidden="true"></span> Modo demo`
-    : `<span class="punto-verde" aria-hidden="true"></span> Boletines`;
+    : `<span class="punto-verde" aria-hidden="true"></span> Fuentes oficiales`;
   $("insignia-modo").title = demo ? "Modo demo con datos de ejemplo" : "Ingesta de boletines oficiales activada";
 }
 
