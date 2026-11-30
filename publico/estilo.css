@@ -454,3 +454,7 @@ dialog{color:var(--tinta)}
 @media(pointer:coarse){.navegacion a,button,select{min-height:44px}.navegacion a{align-items:center}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .insignia-modo{font-variant-numeric:tabular-nums}
+
+/* Paleta Homelab: ámbar para navegación, verde reservado a estados. */
+:root{--fondo:#0b111c;--tarjeta:#151e2c;--borde:#2c394c;--muted:#243247;--radio:12px}.marca-limpia{color:#ffd18a}.navegacion a[aria-current="page"]{background:#392d20;color:#ffd18a}header{background:#101827}
+@media(min-width:1200px){body{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}body>header{height:100vh;position:sticky;top:0;border-right:1px solid var(--borde);border-bottom:0}header .barra{align-items:stretch;flex-direction:column;padding:24px 16px}.navegacion{margin:12px 0;flex-direction:column;align-items:stretch}.navegacion a{min-height:44px}body>main{min-width:0}body>footer{grid-column:2}}
