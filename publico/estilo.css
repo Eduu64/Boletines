@@ -472,3 +472,8 @@ dialog{color:var(--tinta)}
   .titulo-vista { animation: vista-actual 180ms ease-out; }
   @keyframes vista-actual { from { opacity: .7; } to { opacity: 1; } }
 }
+
+.ui-icon { display: inline-block; flex: none; inline-size: 1.15em; block-size: 1.15em; vertical-align: -.2em; }
+.boton:has(.ui-icon) { display: inline-flex; align-items: center; justify-content: center; gap: .45em; }
+.stat .icono .ui-icon { inline-size: 1.35rem; block-size: 1.35rem; }
+.enlace-pdf .ui-icon { inline-size: 1.1rem; block-size: 1.1rem; }

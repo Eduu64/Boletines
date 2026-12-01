@@ -257,13 +257,13 @@ function itemConvocatoria(c, conFuente) {
   return `<li>
     <div class="fila">
       <a class="titulo" href="${url}" target="_blank" rel="noreferrer">${escapar(c.titulo)}</a>
-      ${pdf ? `<a class="enlace-pdf" href="${pdf}" target="_blank" rel="noreferrer" aria-label="PDF" title="Abrir PDF">📄</a>` : ""}
+      ${pdf ? `<a class="enlace-pdf" href="${pdf}" target="_blank" rel="noreferrer" aria-label="PDF" title="Abrir PDF"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zM13 3v6h6M8 13h8m-8 4h6"/></svg></a>` : ""}
     </div>
     <div class="meta">
       <span class="etiqueta fuente">${escapar(ETIQUETAS_TIPO[c.tipo] ?? c.tipo)}</span>
       ${ambito}
       ${chip}
-      <span class="org">🏛 ${escapar(c.departamento)}</span>
+      <span class="org">${c.departamento ? `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-5 9 5M4 10h16M6 11v7m4-7v7m4-7v7m4-7v7M3 20h18"/></svg> ${escapar(c.departamento)}` : ""}</span>
       <span class="fecha">${fechaBonita(c.fechaBOE)}</span>
     </div>
   </li>`;
@@ -314,7 +314,10 @@ function refrescarBotonesIngesta() {
   const boton = $("boton-ingestar");
   if (boton) {
     boton.disabled = enCurso;
-    boton.textContent = enCurso ? "⏳ Ingesta en marcha…" : "🔄 Ingestar ahora";
+    boton.setAttribute("aria-busy", String(enCurso));
+    const etiqueta = boton.querySelector("[data-etiqueta-ingesta]");
+    const texto = enCurso ? "Ingesta en marcha…" : "Ingestar ahora";
+    if (etiqueta && etiqueta.textContent !== texto) etiqueta.textContent = texto;
   }
   const botonFecha = $("boton-ingestar-fecha");
   if (botonFecha) botonFecha.disabled = enCurso;
@@ -477,11 +480,11 @@ async function cargarAlertas() {
           <span class="etiqueta ${a.activa ? "ok" : "neutra"}">${a.activa ? "activa" : "pausada"}</span>
         </div>
         <div class="meta">
-          ${a.keywords ? `<span>🔑 ${escapar(a.keywords)}</span>` : "<span>🔑 todas</span>"}
+          ${a.keywords ? `<span>${escapar(a.keywords)}</span>` : "<span>todas</span>"}
           · modo ${escapar(a.modoKeywords)}
-          ${a.organismo ? ` · 🏛 ${escapar(a.organismo)}` : ""}
+          ${a.organismo ? ` · ${escapar(a.organismo)}` : ""}
           · ámbito ${escapar(a.ambito)}
-          · 📰 ${a.boletines?.length ? a.boletines.map((b) => escapar(nombreBoletin(b))).join(", ") : "todos los boletines"}
+          · ${a.boletines?.length ? a.boletines.map((b) => escapar(nombreBoletin(b))).join(", ") : "todos los boletines"}
           ${a.soloConvocatorias ? " · solo convocatorias" : " · cualquier comunicación"}
           ${a.tieneWebhook ? " · webhook propio" : ""}
           ${a.canalId ? ` · canal ${escapar(a.canalId)}` : ""}
@@ -492,7 +495,7 @@ async function cargarAlertas() {
           ${a.ultimaNotificacion ? `<span class="texto-suave">último: ${new Date(a.ultimaNotificacion).toLocaleString("es-ES")}</span>` : ""}
           <span class="alerta-acciones">
             <button class="boton secundario mini" data-probar="${escapar(a.id)}">Probar</button>
-            <button class="boton secundario mini" data-toggle="${escapar(a.id)}" title="${a.activa ? "Deja de aplicar esta alerta en las ingestas" : "Vuelve a aplicar esta alerta"}">${a.activa ? "⏸ Pausar" : "▶ Reactivar"}</button>
+            <button class="boton secundario mini" data-toggle="${escapar(a.id)}" title="${a.activa ? "Deja de aplicar esta alerta en las ingestas" : "Vuelve a aplicar esta alerta"}">${a.activa ? "Pausar" : "Reactivar"}</button>
             <button class="boton secundario mini" data-editar="${escapar(a.id)}">Editar</button>
             <button class="boton secundario mini peligro" data-borrar="${escapar(a.id)}">Borrar</button>
           </span>
@@ -678,7 +681,8 @@ $("boton-guardar-ajustes").addEventListener("click", async () => {
 $("boton-probar-bot").addEventListener("click", async () => {
   const boton = $("boton-probar-bot");
   boton.disabled = true;
-  boton.textContent = "⏳ Probando…";
+  const etiqueta = boton.querySelector("[data-etiqueta-prueba]");
+  etiqueta.textContent = "Probando…";
   try {
     const datos = await api("/api/discord/probar", { method: "POST" });
     if (datos.ok) aviso("Prueba enviada a Discord", `${datos.detalle} — mira el canal por defecto`);
@@ -687,7 +691,7 @@ $("boton-probar-bot").addEventListener("click", async () => {
     aviso("No se pudo probar el bot", e.message, true);
   } finally {
     boton.disabled = false;
-    boton.textContent = "🔊 Probar bot";
+    etiqueta.textContent = "Probar bot";
   }
 });
 

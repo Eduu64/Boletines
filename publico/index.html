@@ -63,8 +63,8 @@
             <div id="ultimo-log" class="meta"></div>
             <p class="ayuda" id="ultima-fecha"></p>
             <div class="mt-10">
-              <button class="boton" id="boton-ingestar">🔄 Ingestar ahora</button>
-              <p class="ayuda oculto margen-arriba" id="ingesta-curso">⏳ Hay una ingesta en marcha: la franja de boletines y el resultado se actualizarán solos al terminar.</p>
+              <button class="boton" id="boton-ingestar"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v10m-4-4 4 4 4-4M7 12H5l-2 5v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3l-2-5h-2M3 17h5l1 2h6l1-2h5"/></svg> <span data-etiqueta-ingesta>Ingestar ahora</span></button>
+              <p class="ayuda oculto margen-arriba" id="ingesta-curso">Hay una ingesta en marcha: la franja de boletines y el resultado se actualizarán solos al terminar.</p>
             </div>
             <div id="resultado-ingesta"></div>
           </div>
@@ -126,9 +126,9 @@
           <p class="ayuda" role="status" id="c-resumen"></p>
           <ul class="lista-convs lista-larga" id="lista-convocatorias"><li class="vacio">Introduce una búsqueda o pulsa Buscar.</li></ul>
           <div class="fila">
-            <button class="boton secundario mini" id="pag-anterior">← Anterior</button>
+            <button class="boton secundario mini" id="pag-anterior"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 5-7 7 7 7"/></svg> Anterior</button>
             <span class="ayuda" id="pag-info"></span>
-            <button class="boton secundario mini" id="pag-siguiente">Siguiente →</button>
+            <button class="boton secundario mini" id="pag-siguiente">Siguiente <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m10 5 7 7-7 7"/></svg></button>
           </div>
         </div>
       </div>
@@ -147,9 +147,9 @@
           <div class="cuerpo">
             <div class="fila plantillas" role="group" aria-label="Plantillas de alerta">
               <span class="texto-suave">Plantillas:</span>
-              <button type="button" class="boton secundario mini" data-plantilla="tic" title="Rellena el formulario con una alerta de informática / TIC (grupos A1 y A2)">💻 Informática · TIC (A1/A2)</button>
-              <button type="button" class="boton secundario mini" data-plantilla="laboral" title="Rellena el formulario con una alerta de personal laboral">🧰 Personal laboral</button>
-              <button type="button" class="boton secundario mini" data-plantilla="obra" title="Rellena el formulario con una alerta de ingeniería de obra">🏗️ Ingeniería de obra</button>
+              <button type="button" class="boton secundario mini" data-plantilla="tic" title="Rellena el formulario con una alerta de informática / TIC (grupos A1 y A2)"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m-3-13-2 2 2 2m6-4 2 2-2 2"/></svg> Informática · TIC (A1/A2)</button>
+              <button type="button" class="boton secundario mini" data-plantilla="laboral" title="Rellena el formulario con una alerta de personal laboral"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m-13 6h18m-9-2v4"/></svg> Personal laboral</button>
+              <button type="button" class="boton secundario mini" data-plantilla="obra" title="Rellena el formulario con una alerta de ingeniería de obra"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20h18M5 20V7l7-4 7 4v13M9 10h1m4 0h1m-6 4h1m4 0h1m-4 6v-3h2v3"/></svg> Ingeniería de obra</button>
             </div>
             <form id="form-alerta">
               <div class="campo"><label for="a-nombre">Nombre</label><input id="a-nombre" required placeholder="p. ej. Ingenieros de caminos" /></div>
@@ -209,7 +209,7 @@
                   <label for="aj-fecha">Fecha de los boletines (vacío = hoy)</label>
                   <input type="date" id="aj-fecha" />
                 </div>
-                <button class="boton" id="boton-ingestar-fecha">Ejecutar</button>
+                <button class="boton" id="boton-ingestar-fecha"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v10m-4-4 4 4 4-4M7 12H5l-2 5v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3l-2-5h-2M3 17h5l1 2h6l1-2h5"/></svg> Ejecutar</button>
               </div>
               <div id="resultado-ingesta-2"></div>
             </div>
@@ -228,7 +228,7 @@
             <div class="interruptor"><label for="aj-enr">Enriquecer ámbito geográfico<br /><span class="ayuda">Consulta cada documento del BOE: estatal / autonómico / provincial / local</span></label><input type="checkbox" id="aj-enr" checked /></div>
             <div class="interruptor"><label for="aj-sinnov">Avisar cuando no haya novedades<br /><span class="ayuda">Envía un «sin coincidencias hoy» a las alertas con destino</span></label><input type="checkbox" id="aj-sinnov" /></div>
             <div class="campo"><label for="aj-purga">Purgar anuncios con más de X días (0 = nunca)</label><input id="aj-purga" type="number" min="0" max="3650" value="180" /><p class="ayuda">Recomendado: 180 días para mantener la base ligera.</p></div>
-            <div class="botones-fila"><button class="boton" id="boton-guardar-ajustes">💾 Guardar ajustes</button><button class="boton secundario" id="boton-probar-bot">🔊 Probar bot</button></div>
+            <div class="botones-fila"><button class="boton" id="boton-guardar-ajustes"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 0v6h8V3M7 21v-7h10v7"/></svg> Guardar ajustes</button><button class="boton secundario" id="boton-probar-bot"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/></svg> <span data-etiqueta-prueba>Probar bot</span></button></div>
           </div>
         </div>
           <div class="tarjeta margen-arriba">
@@ -236,7 +236,7 @@
             <div class="cuerpo">
               <div class="lista-check" id="lista-fuentes"><p class="cargando">Cargando…</p></div>
               <div class="fila mt-10">
-                <button class="boton secundario mini" id="boton-verificar-fuentes">🔌 Comprobar conexión (firewall)</button>
+                <button class="boton secundario mini" id="boton-verificar-fuentes"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 3v4m6-4v4M5 7h10v3a5 5 0 0 1-10 0zm5 8v2a4 4 0 0 0 4 4h4"/></svg> Comprobar conexión (firewall)</button>
                 <span class="ayuda" id="verificar-info">Prueba una conexión ligera con cada portal oficial.</span>
               </div>
               <div id="resultado-verificar"></div>
@@ -252,7 +252,7 @@
           </div>
 
           <details class="detalle-guia margen-arriba">
-            <summary>❓ Cómo conectar Discord (guía)</summary>
+            <summary>Cómo conectar Discord (guía)</summary>
             <div class="cuerpo">
               <p><b>Opción A · Bot global (recomendado)</b></p>
               <ol class="pasos">
