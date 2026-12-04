@@ -85,10 +85,16 @@ const marcasPorIp = new Map();
 function limiteEscrituras(ip) {
   const ahora = Date.now();
   const lista = (marcasPorIp.get(ip) ?? []).filter((t) => ahora - t < 60000);
+  if (lista.length >= 40) return false;
+  if (!marcasPorIp.has(ip) && marcasPorIp.size >= 5000) {
+    for (const [clave, marcas] of marcasPorIp) {
+      if (ahora - marcas.at(-1) >= 60000) marcasPorIp.delete(clave);
+    }
+    if (marcasPorIp.size >= 5000) return false;
+  }
   lista.push(ahora);
   marcasPorIp.set(ip, lista);
-  if (marcasPorIp.size > 5000) marcasPorIp.clear();
-  return lista.length <= 40;
+  return true;
 }
 
 // ─── Utilidades de respuesta ─────────────────────────────────────────────────
