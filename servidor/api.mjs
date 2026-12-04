@@ -61,7 +61,7 @@ function igualConstante(a, b) {
 
 function autorizado(req) {
   const token = process.env.ADMIN_TOKEN;
-  if (!token) return true;
+  if (!token) return false;
   const recibido = req.headers["x-admin-token"] || "";
   return recibido && igualConstante(recibido, token);
 }
@@ -697,6 +697,9 @@ async function gestionar(req, res) {
       );
       if (escritura && (!mismoOrigen || ["cross-site", "same-site"].includes(req.headers["sec-fetch-site"]))) {
         return json(res, 403, { error: "La escritura requiere el mismo origen" });
+      }
+      if (escritura && !process.env.ADMIN_TOKEN) {
+        return json(res, 403, { error: "Panel en modo lectura. Configura ADMIN_TOKEN en el servidor." });
       }
       if (escritura && !autorizado(req)) {
         json(res, 401, { error: "Falta el token de administración (cabecera x-admin-token)" });
