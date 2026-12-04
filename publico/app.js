@@ -71,6 +71,32 @@ function irAPestana(nombre) {
   if (nombre === "sistema") cargarFuentes();
 }
 for (const p of pestanas) $("tab-" + p).addEventListener("click", () => irAPestana(p));
+const listaPestanas = $("tab-panel").parentElement;
+const panelAmplio = matchMedia("(min-width: 920px)");
+function actualizarOrientacion() {
+  const vertical = getComputedStyle(listaPestanas).flexDirection === "column";
+  listaPestanas.setAttribute("aria-orientation", vertical ? "vertical" : "horizontal");
+}
+actualizarOrientacion();
+panelAmplio.addEventListener("change", actualizarOrientacion);
+listaPestanas.addEventListener("keydown", (evento) => {
+  const actual = pestanas.findIndex((nombre) => $("tab-" + nombre) === evento.target);
+  if (actual < 0) return;
+  const vertical = listaPestanas.getAttribute("aria-orientation") === "vertical";
+  const anterior = vertical ? "ArrowUp" : "ArrowLeft";
+  const siguiente = vertical ? "ArrowDown" : "ArrowRight";
+  let destino;
+  switch (evento.key) {
+    case anterior: destino = (actual + pestanas.length - 1) % pestanas.length; break;
+    case siguiente: destino = (actual + 1) % pestanas.length; break;
+    case "Home": destino = 0; break;
+    case "End": destino = pestanas.length - 1; break;
+    default: return;
+  }
+  evento.preventDefault();
+  irAPestana(pestanas[destino]);
+  $("tab-" + pestanas[destino]).focus();
+});
 
 // ─── Estado general ──────────────────────────────────────────────────────────
 
@@ -224,19 +250,38 @@ async function recargarEstado(enSegundoPlano = false) {
   peticionesEstado++;
   try {
     const datos = await api("/api/estado", { signal: AbortSignal.timeout(10000) });
+    $("recuperar-estado").hidden = true;
+    $("franja-fuentes").hidden = false;
     const texto = JSON.stringify({ ...datos, ram: null });
     if (texto === estadoSerializado) return;
     estadoSerializado = texto;
     estado = datos;
     pintarEstado();
   } catch (e) {
-    if (e.estado === 401) {
-      $("insignia-modo").innerHTML = `<span class="punto-ambar"></span> Token admin requerido`;
+    estadoSerializado = null;
+    const mensaje = e.estado === 401 ? "Token admin requerido" : "Estado no disponible";
+    if ($("insignia-modo").textContent !== mensaje) $("insignia-modo").textContent = mensaje;
+    if (!estado) {
+      $("franja-fuentes").hidden = true;
+      $("recuperar-estado").hidden = false;
     }
   } finally {
     peticionesEstado--;
   }
 }
+$("reintentar-estado").addEventListener("click", async () => {
+  const boton = $("reintentar-estado");
+  boton.disabled = true;
+  try {
+    await recargarEstado();
+    if ($("recuperar-estado").hidden) {
+      $("tab-panel").focus();
+      await cargarUltimas();
+    }
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 // ─── Panel: últimas convocatorias + ingesta ─────────────────────────────────
 

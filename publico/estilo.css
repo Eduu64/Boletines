@@ -60,7 +60,6 @@ p { margin: 0.4rem 0; }
 header {
   position: sticky; top: 0; z-index: 30;
   background: #101b29;
-  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--borde);
 }
 .barra {
@@ -457,9 +456,7 @@ dialog{color:var(--tinta)}
 
 /* Paleta Homelab: ámbar para navegación, verde reservado a estados. */
 :root{--fondo:#0b111c;--tarjeta:#151e2c;--borde:#2c394c;--muted:#243247;--radio:12px}.marca-limpia{color:#ffd18a}.navegacion a[aria-current="page"]{background:#392d20;color:#ffd18a}header{background:#101827}
-@media(min-width:1200px){body{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}body>header{height:100vh;position:sticky;top:0;border-right:1px solid var(--borde);border-bottom:0}header .barra{align-items:stretch;flex-direction:column;padding:24px 16px}.navegacion{margin:12px 0;flex-direction:column;align-items:stretch}.navegacion a{min-height:44px}body>main{min-width:0}body>footer{grid-column:2}}
-
-@media(min-width:1200px){main{max-width:1440px;padding:32px 40px 48px}.cabecera-pagina{padding-bottom:20px;border-bottom:1px solid var(--borde);margin-bottom:24px}.cabecera-pagina h1{font-size:2rem;letter-spacing:-.04em}.marca-limpia{font-size:1.2rem}.navegacion a{border:1px solid transparent}.navegacion a[aria-current="page"]{border-color:#665033}.pestanas{max-width:640px}}
+@media(min-width:1200px){main{max-width:1440px;padding:32px 40px 48px}.cabecera-pagina{padding-bottom:20px;border-bottom:1px solid var(--borde);margin-bottom:24px}.cabecera-pagina h1{font-size:2rem;letter-spacing:-.04em}.marca-limpia{font-size:1.2rem}.navegacion a{min-height:44px;border:1px solid transparent}.navegacion a[aria-current="page"]{border-color:#665033}.pestanas{max-width:640px}}
 
 .titulo-vista { letter-spacing: -.04em; text-wrap: balance; }
 :where(button, a, input, select, textarea):focus-visible { outline: 3px solid var(--verde-oscuro); outline-offset: 3px; }
@@ -477,3 +474,13 @@ dialog{color:var(--tinta)}
 .boton:has(.ui-icon) { display: inline-flex; align-items: center; justify-content: center; gap: .45em; }
 .stat .icono .ui-icon { inline-size: 1.35rem; block-size: 1.35rem; }
 .enlace-pdf .ui-icon { inline-size: 1.1rem; block-size: 1.1rem; }
+
+.titulo-vista{font-size:clamp(1.7rem,3.8vw,2.75rem);line-height:1.12}
+.pestana{min-block-size:44px}
+.seccion,.tarjeta,.cabecera{min-inline-size:0}
+.stat .valor{font-variant-numeric:tabular-nums}
+#dialogo-alerta{max-inline-size:min(42rem,calc(100% - 2rem));max-block-size:calc(100dvh - 2rem);overflow:auto}
+@media(max-width:40rem){
+  .espacio>.pestanas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+  .espacio .pestana{padding-inline:.5rem;overflow-wrap:anywhere}
+}

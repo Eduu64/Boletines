@@ -15,7 +15,7 @@
     <div class="barra">
       <span class="marca-limpia">Boletines</span>
       <nav class="navegacion" aria-label="Navegación principal">
-        <span class="insignia-modo" id="insignia-modo" title="Modo de ingesta">Consultando modo…</span>
+        <span class="insignia-modo" id="insignia-modo" role="status" title="Modo de ingesta">Consultando modo…</span>
       </nav>
     </div>
   </header>
@@ -42,6 +42,10 @@
         <div class="cabecera"><h2>Estado de los boletines</h2><p class="descripcion">Resultado de la última ingesta de cada fuente (16 boletines oficiales)</p></div>
         <div class="cuerpo">
           <div class="rejilla-fuentes" id="franja-fuentes"><p class="cargando">Cargando…</p></div>
+          <div class="cuerpo" id="recuperar-estado" hidden>
+            <p>Comprueba la conexión con el servidor y vuelve a intentarlo.</p>
+            <button type="button" class="boton secundario" id="reintentar-estado">Reintentar conexión</button>
+          </div>
           <div class="leyenda" aria-hidden="true">
             <span><span class="punto-verde"></span> con datos</span>
             <span><span class="punto-ambar"></span> sin datos ese día</span>
@@ -283,9 +287,9 @@
   </main>
 
   <!-- Diálogo de edición de alerta -->
-  <dialog id="dialogo-alerta">
+  <dialog id="dialogo-alerta" aria-labelledby="titulo-editar-alerta">
     <form method="dialog" id="form-editar" class="cuerpo">
-      <h2>Editar alerta</h2>
+      <h2 id="titulo-editar-alerta">Editar alerta</h2>
       <input type="hidden" id="e-id" />
       <div class="campo"><label for="e-nombre">Nombre</label><input id="e-nombre" required /></div>
       <div class="campo"><label for="e-keywords">Palabras clave</label><textarea id="e-keywords" rows="2"></textarea></div>
