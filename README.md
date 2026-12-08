@@ -2,6 +2,8 @@
 
 Consulta el BOE y otros boletines oficiales para detectar convocatorias de empleo público. Guarda anuncios, alertas y estado de ingesta en SQLite. El panel permite revisar coincidencias y configurar avisos de Discord.
 
+En **Convocatorias** puedes filtrar por texto, temática, tipo, ámbito, boletín y fechas (con atajos «Hoy», «7 días» y «30 días») y descargar el resultado en CSV para abrirlo en una hoja de cálculo.
+
 ## Despliegue en Homelab
 
 Desde [Homelab](https://github.com/Eduu64/Homelab), ejecuta `sh networks.sh` y `sh build-shared.sh`. Después, desde Boletines:
@@ -72,7 +74,8 @@ Conserva una copia independiente y comprueba su restauración antes de migrar o 
 | `ZONA_HORARIA` y `TZ` | Por defecto, `Europe/Madrid`. |
 | `BACKFILL_DIAS` | Días que se revisan para recuperar ingestas pendientes. Por defecto, 7. |
 | `DISCORD_BOT_TOKEN` y `DISCORD_CANAL_ID` | Credenciales y canal para los avisos. Guarda el token fuera de Git. |
-| `ADMIN_TOKEN` | Si se configura, protege las escrituras de la API. El acceso web sigue dependiendo de la red y del frontal. |
+| `ADMIN_TOKEN` | Opcional. Vacío: el panel se edita libremente desde la LAN (detrás del login de Homelab). Con valor: guardar cambios pide esa clave, que el panel solicita en un diálogo y puede recordar en el navegador. |
+| `HOSTS_PERMITIDOS` | Nombres extra con los que abres el panel (p. ej. `boletines.midominio.es`), separados por comas. Las IPs, `localhost`, los nombres sin punto y los sufijos `.lan`, `.local`, `.home.arpa`, `.internal` y `.ts.net` ya valen. Protege frente a DNS rebinding. |
 | `CORTAFUEGOS_SALIDA` y `SALIDA_EXTRA` | Controlan el filtro de salida de la aplicación. Tinyproxy tiene también su lista independiente. |
 
 ## Pruebas

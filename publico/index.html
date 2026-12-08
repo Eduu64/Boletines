@@ -127,7 +127,16 @@
             <button class="boton" type="submit">Buscar</button>
             <button class="boton secundario" type="reset">Limpiar filtros</button>
           </form>
-          <p class="ayuda" role="status" id="c-resumen"></p>
+          <div class="fila rangos" role="group" aria-label="Rangos rápidos de fecha">
+            <span class="texto-suave">Publicadas:</span>
+            <button type="button" class="boton secundario mini" data-rango="0">Hoy</button>
+            <button type="button" class="boton secundario mini" data-rango="7">Últimos 7 días</button>
+            <button type="button" class="boton secundario mini" data-rango="30">Últimos 30 días</button>
+          </div>
+          <div class="fila resumen-busqueda">
+            <p class="ayuda" role="status" id="c-resumen"></p>
+            <a class="boton secundario mini oculto" id="exportar-csv" href="/api/convocatorias.csv" download>Exportar CSV</a>
+          </div>
           <ul class="lista-convs lista-larga" id="lista-convocatorias"><li class="vacio">Introduce una búsqueda o pulsa Buscar.</li></ul>
           <div class="fila">
             <button class="boton secundario mini" id="pag-anterior"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14 5-7 7 7 7"/></svg> Anterior</button>
@@ -193,7 +202,7 @@
     <section class="seccion oculto" id="sistema" role="tabpanel" aria-labelledby="tab-sistema">
       <h1 class="titulo-vista">Sistema</h1>
       <div class="acciones-sistema"><a class="boton secundario" href="/estado-servicio">Estado del servicio</a>
-      <button class="boton secundario" id="configurar-token" type="button">Token de administración</button></div>
+      <button class="boton secundario oculto" id="configurar-token" type="button">Clave de administración</button></div>
       <div class="sistema-cajas">
           <div class="tarjeta margen-arriba">
             <div class="cabecera"><h2>Programación automática</h2></div>
@@ -316,6 +325,21 @@
       <div class="pie-formulario">
         <button class="boton secundario" value="cancelar" formnovalidate>Cancelar</button>
         <button class="boton" id="e-guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Diálogo de la clave de administración (solo si el servidor la exige) -->
+  <dialog id="dialogo-token" aria-labelledby="titulo-token">
+    <form method="dialog" id="form-token" class="cuerpo">
+      <h2 id="titulo-token">Clave de administración</h2>
+      <p class="aviso-linea oculto" id="t-motivo" role="alert"></p>
+      <p class="ayuda">El servidor tiene <code>ADMIN_TOKEN</code> configurado: escribe ese valor para poder guardar cambios. Déjalo vacío para olvidarla.</p>
+      <div class="campo"><label for="t-valor">Clave</label><input id="t-valor" type="password" autocomplete="current-password" maxlength="256" /></div>
+      <label class="casilla-linea"><input id="t-recordar" type="checkbox" /> Recordar en este navegador</label>
+      <div class="pie-formulario">
+        <button class="boton secundario" value="cancelar" formnovalidate>Cancelar</button>
+        <button class="boton" value="guardar">Guardar</button>
       </div>
     </form>
   </dialog>

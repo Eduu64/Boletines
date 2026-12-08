@@ -1,8 +1,8 @@
-// OpoAlerta Docker v2.2.1 · punto de entrada
+// OpoAlerta Docker v2.4.0 · punto de entrada
 // Un solo proceso Node: servidor HTTP + programador + SQLite (node:sqlite).
 // Sin React, sin Next.js, sin dependencias npm: node_modules no existe.
 
-import { asegurarEsquema } from "./bd.mjs";
+import { asegurarEsquema, bd } from "./bd.mjs";
 import { sembrarAlertasIniciales } from "./semilla.mjs";
 import { arrancarServidor } from "./api.mjs";
 import { iniciarScheduler } from "./scheduler.mjs";
@@ -17,7 +17,31 @@ try {
 }
 
 // 2) Servidor web (el panel y la API)
-arrancarServidor();
+const servidor = arrancarServidor();
+
+// Parada limpia (v2.4.0): con «docker stop» llega SIGTERM. Se deja de aceptar
+// conexiones, se vuelca el WAL a la base y se cierra SQLite antes de salir,
+// en vez de esperar 10 s a que Docker mate el proceso.
+let parando = false;
+function parar(senal) {
+  if (parando) return;
+  parando = true;
+  console.log(`[opoalerta] ${senal} recibido: cerrando…`);
+  const salir = () => {
+    try {
+      bd.exec("PRAGMA wal_checkpoint(TRUNCATE);");
+      bd.close();
+    } catch (e) {
+      console.warn("[opoalerta] cierre de la base:", e instanceof Error ? e.message : e);
+    }
+    process.exit(0);
+  };
+  servidor.close(salir);
+  servidor.closeIdleConnections?.();
+  setTimeout(salir, 4000).unref();
+}
+process.on("SIGTERM", () => parar("SIGTERM"));
+process.on("SIGINT", () => parar("SIGINT"));
 
 // 3) Alertas precargadas (se crean solo si no existen)
 try {

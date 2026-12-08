@@ -1,7 +1,7 @@
 services:
   opoalerta:
     build: .
-    image: opoalerta-docker:2.3.22
+    image: opoalerta-docker:2.4.0
     container_name: opoalerta
     restart: unless-stopped
     environment:
@@ -12,6 +12,7 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_CANAL_ID: ${DISCORD_CANAL_ID:-}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      HOSTS_PERMITIDOS: ${HOSTS_PERMITIDOS:-}
       CORTAFUEGOS_SALIDA: ${CORTAFUEGOS_SALIDA:-lista}
       SALIDA_EXTRA: ${SALIDA_EXTRA:-}
       CORTAFUEGOS_ENTRADA: ${CORTAFUEGOS_ENTRADA:-lan}
@@ -29,6 +30,13 @@ services:
         aliases:
         - boletines
     mem_limit: ${LIMITE_MEMORIA:-256m}
+    # v2.4.0: sistema de archivos de solo lectura (solo /app/data y /tmp son
+    # escribibles), init para reenviar SIGTERM y tope de procesos.
+    init: true
+    read_only: true
+    tmpfs:
+    - /tmp:size=16m,mode=1777
+    pids_limit: 64
     security_opt:
     - no-new-privileges:true
     cap_drop:

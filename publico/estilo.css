@@ -484,3 +484,13 @@ dialog{color:var(--tinta)}
   .espacio>.pestanas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
   .espacio .pestana{padding-inline:.5rem;overflow-wrap:anywhere}
 }
+
+/* ── v2.4.0: rangos rápidos, exportación y clave ─────────────────────────── */
+.rangos { margin-top: 12px; gap: 6px; flex-wrap: wrap; }
+.resumen-busqueda { justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 8px; }
+.resumen-busqueda .ayuda { margin: 0; }
+.aviso-linea { color: var(--rojo); font-size: 0.85rem; margin-bottom: 8px; }
+.casilla-linea { display: flex; align-items: center; justify-content: flex-start; gap: 8px; font-size: 0.85rem; margin: 4px 0 10px; text-transform: none; letter-spacing: normal; }
+.casilla-linea input { width: auto; min-height: 0; flex: none; margin: 0; }
+@media (max-width: 559px) { .cuadricula-boletines { grid-template-columns: 1fr 1fr; } }
+a.boton { text-decoration: none; }

@@ -16,3 +16,5 @@ jobs:
       - run: node scripts/prueba-boletines-alerta.mjs
       - run: node scripts/prueba-ambito.mjs
       - run: node scripts/prueba-cortafuegos.mjs
+      - run: node scripts/prueba-http-seguridad.mjs
+      - run: node scripts/prueba-completa.mjs
