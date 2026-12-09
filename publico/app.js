@@ -39,11 +39,35 @@ function aviso(titulo, detalle = "", esError = false) {
   setTimeout(() => caja.remove(), 6500);
 }
 
-let tokenAdmin = "";
-$("configurar-token").addEventListener("click", () => {
-  const candidato = window.prompt("Token de administración de Boletines. Déjalo vacío para quitarlo de esta pestaña.");
-  if (candidato === null) return;
-  tokenAdmin = candidato.trim();
+// ─── Clave de administración (solo si el servidor define ADMIN_TOKEN) ───────
+// v2.4.0: diálogo propio en vez de window.prompt. La clave se guarda en esta
+// pestaña (sessionStorage) o, si se marca «Recordar», en este navegador
+// (localStorage). Sin ADMIN_TOKEN en el servidor el botón ni aparece.
+const CLAVE_TOKEN = "boletines.tokenAdmin";
+let tokenAdmin = sessionStorage.getItem(CLAVE_TOKEN) || localStorage.getItem(CLAVE_TOKEN) || "";
+
+function guardarToken(valor, recordar) {
+  tokenAdmin = valor;
+  sessionStorage.removeItem(CLAVE_TOKEN);
+  localStorage.removeItem(CLAVE_TOKEN);
+  if (valor) (recordar ? localStorage : sessionStorage).setItem(CLAVE_TOKEN, valor);
+}
+
+function abrirDialogoToken(motivo = "") {
+  const dialogo = $("dialogo-token");
+  if (dialogo.open) return;
+  $("t-motivo").textContent = motivo;
+  $("t-motivo").classList.toggle("oculto", !motivo);
+  $("t-valor").value = tokenAdmin;
+  $("t-recordar").checked = Boolean(localStorage.getItem(CLAVE_TOKEN));
+  dialogo.showModal();
+  $("t-valor").focus();
+}
+$("configurar-token").addEventListener("click", () => abrirDialogoToken());
+$("form-token").addEventListener("submit", (ev) => {
+  if (ev.submitter?.value === "cancelar") return;
+  guardarToken($("t-valor").value.trim(), $("t-recordar").checked);
+  aviso(tokenAdmin ? "Clave guardada" : "Clave eliminada", tokenAdmin ? "Repite la acción que querías hacer." : "");
 });
 
 async function api(ruta, opciones = {}) {
@@ -53,9 +77,16 @@ async function api(ruta, opciones = {}) {
   }
   const res = await fetch(ruta, { cache: "no-store", ...opciones, headers });
   const datos = await res.json().catch(() => ({}));
+  if (res.status === 401) abrirDialogoToken(tokenAdmin ? "La clave guardada no es correcta." : "Esta acción necesita la clave de administración.");
   if (!res.ok) throw Object.assign(new Error(datos.error ?? `HTTP ${res.status}`), { estado: res.status, datos });
   return datos;
 }
+
+// Muestra el botón de la clave solo cuando el servidor la exige.
+fetch("/api/health", { cache: "no-store" })
+  .then((r) => r.json())
+  .then((d) => $("configurar-token").classList.toggle("oculto", !d.requiereToken))
+  .catch(() => {});
 
 // ─── Pestañas ────────────────────────────────────────────────────────────────
 
@@ -431,11 +462,8 @@ async function rellenarSelectorTematicas() {
 }
 
 let busquedaActual = 0;
-async function cargarConvocatorias() {
-  const solicitud = ++busquedaActual;
-  rellenarSelectorFuentes();
-  await rellenarSelectorTematicas();
-  const params = new URLSearchParams({ pagina: String(paginaConvs) });
+function parametrosBusqueda() {
+  const params = new URLSearchParams();
   if ($("b-q").value.trim()) params.set("q", $("b-q").value.trim());
   if ($("b-tipo").value) params.set("tipo", $("b-tipo").value);
   if ($("b-ambito").value) params.set("ambito", $("b-ambito").value);
@@ -443,10 +471,21 @@ async function cargarConvocatorias() {
   if ($("b-tematica").value) params.set("tematica", $("b-tematica").value);
   if ($("b-desde").value) params.set("desde", $("b-desde").value.replaceAll("-", ""));
   if ($("b-hasta").value) params.set("hasta", $("b-hasta").value.replaceAll("-", ""));
+  return params;
+}
+
+async function cargarConvocatorias() {
+  const solicitud = ++busquedaActual;
+  rellenarSelectorFuentes();
+  await rellenarSelectorTematicas();
+  const params = parametrosBusqueda();
+  params.set("pagina", String(paginaConvs));
   try {
     const datos = await api(`/api/convocatorias?${params.toString()}`);
     if (solicitud !== busquedaActual) return;
     $("c-resumen").textContent = `${datos.total} resultado${datos.total === 1 ? "" : "s"}`;
+    $("exportar-csv").href = `/api/convocatorias.csv?${parametrosBusqueda().toString()}`;
+    $("exportar-csv").classList.toggle("oculto", datos.total === 0);
     $("pag-info").textContent = `Página ${datos.pagina} de ${datos.paginas}`;
     $("pag-anterior").disabled = datos.pagina <= 1;
     $("pag-siguiente").disabled = datos.pagina >= datos.paginas;
@@ -465,6 +504,23 @@ $("form-busqueda").addEventListener("submit", (ev) => {
   ev.preventDefault();
   paginaConvs = 1;
   cargarConvocatorias();
+});
+// Rangos rápidos de fecha (v2.4.0): rellenan Desde/Hasta y buscan.
+function isoLocal(fecha) {
+  return new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+for (const boton of document.querySelectorAll("[data-rango]")) {
+  boton.addEventListener("click", () => {
+    const dias = Number(boton.dataset.rango);
+    const hoy = new Date();
+    $("b-desde").value = isoLocal(new Date(hoy.getTime() - dias * 86400000));
+    $("b-hasta").value = isoLocal(hoy);
+    paginaConvs = 1;
+    cargarConvocatorias();
+  });
+}
+$("form-busqueda").addEventListener("reset", () => {
+  setTimeout(() => { paginaConvs = 1; cargarConvocatorias(); }, 0);
 });
 $("pag-anterior").addEventListener("click", () => { paginaConvs--; cargarConvocatorias(); });
 $("pag-siguiente").addEventListener("click", () => { paginaConvs++; cargarConvocatorias(); });

@@ -6,4 +6,4 @@ Abre Boletines desde el portal. Comprueba las fuentes en Estado y la entrega al 
 
 ## Clave de escritura
 
-Configura ADMIN_TOKEN con una clave aleatoria en el .env privado antes de actualizar y reconstruir. Con una clave vacía la API queda en modo lectura. Usa HTTPS en la LAN o el túnel de Tailscale. La ingesta programada y el envío interno a Discord no pasan por este control HTTP.
+ADMIN_TOKEN es opcional. Vacío, el panel se puede editar desde la LAN sin clave extra: ya está detrás del login de Homelab, del cortafuegos de entrada (solo IPs privadas), de la comprobación de mismo origen y de la lista de nombres de host (anti DNS rebinding). Si quieres una segunda clave para guardar cambios, pon un valor aleatorio en el .env privado; el panel la pedirá en un diálogo. Si abres el panel con un nombre de dominio propio, añádelo a HOSTS_PERMITIDOS. La ingesta programada y el envío interno a Discord no pasan por este control HTTP.

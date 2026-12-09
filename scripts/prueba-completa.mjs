@@ -58,6 +58,7 @@ async function main() {
   await paso("Selector de boletines por alerta (v2.3.19)", "node", ["scripts/prueba-boletines-alerta.mjs"]);
   await paso("Ámbito: autonómicos y filtros (v2.3.22)", "node", ["scripts/prueba-ambito.mjs"]);
   await paso("Cortafuegos de salida (lista blanca)", "node", ["scripts/prueba-cortafuegos.mjs"]);
+  await paso("Protecciones HTTP: Host, origen, clave y CSV (v2.4.0)", "node", ["scripts/prueba-http-seguridad.mjs"]);
 
   // 3: servicios auxiliares
   const boeFalso = spawn("node", ["scripts/boe-falso.mjs"], { cwd: RAIZ, stdio: "ignore" });

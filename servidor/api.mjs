@@ -1,9 +1,10 @@
 // Servidor HTTP (node:http, sin frameworks) + enrutador de la API + estáticos.
 // Seguridad:
 // · Cabeceras duras + CSP estricta (script/style/img/connect solo 'self').
-// · ADMIN_TOKEN (si está definido) exige cabecera x-admin-token
-//   para toda escritura. Comparación en tiempo
-//   constante (node:crypto.timingSafeEqual).
+// · Escrituras: mismo origen + cabecera Host de confianza (anti DNS
+//   rebinding). Si ADMIN_TOKEN está definido, además exige la cabecera
+//   x-admin-token (comparación en tiempo constante). Sin ADMIN_TOKEN el panel
+//   es editable desde la LAN, sin contraseñas extra (uso local).
 // · Cuerpo JSON con tope de tamaño; rutas/methods cerrados por defecto.
 // · Límite simple de peticiones de escritura por IP.
 // · PERMITIR_EMBEBER=1 relaja X-Frame-Options/frame-ancestors para poder
@@ -26,7 +27,7 @@ import { itemCoincide, boletinesDe } from "./matching.mjs";
 import { permitirEntrada, cortafuegosActivo, cortafuegosEntradaActivo } from "./cortafuegos.mjs";
 import { fechaBonita } from "./normalizar.mjs";
 
-const VERSION = "2.3.22";
+const VERSION = "2.4.0";
 const RAIZ_PUBLICO = join(fileURLToPath(new URL(".", import.meta.url)), "..", "publico");
 const TAM_PAGINA = 20;
 const MAX_CUERPO = 256 * 1024;
@@ -64,6 +65,28 @@ function autorizado(req) {
   if (!token) return false;
   const recibido = req.headers["x-admin-token"] || "";
   return recibido && igualConstante(recibido, token);
+}
+
+// Anti DNS rebinding (v2.4.0): una web maliciosa puede hacer que su dominio
+// resuelva a la IP del servidor; el navegador enviaría entonces «Host:
+// evil.example» y el mismo origen se cumpliría. Solo se aceptan IPs literales,
+// localhost, nombres sin punto (hostname de la LAN o del contenedor) y los
+// sufijos típicos de red local o Tailscale. HOSTS_PERMITIDOS añade más.
+const SUFIJOS_LOCALES = [".local", ".lan", ".home", ".home.arpa", ".internal", ".localhost", ".ts.net"];
+export function hostPermitido(cabecera) {
+  if (process.env.HOSTS_PERMITIDOS === "*") return true;
+  const host = String(cabecera ?? "").trim().toLowerCase();
+  if (!host || host.length > 255) return false;
+  const v6 = /^\[([0-9a-f:.]+)\](?::\d{1,5})?$/.exec(host);
+  if (v6) return true;
+  const m = /^([a-z0-9.-]+)(?::\d{1,5})?$/.exec(host);
+  if (!m) return false;
+  const nombre = m[1].replace(/\.$/, "");
+  if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(nombre)) return true;
+  if (nombre === "localhost" || !nombre.includes(".")) return true;
+  if (SUFIJOS_LOCALES.some((sufijo) => nombre.endsWith(sufijo))) return true;
+  const extra = (process.env.HOSTS_PERMITIDOS ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  return extra.some((x) => nombre === x || (x.startsWith(".") && nombre.endsWith(x)));
 }
 
 function cabecerasSeguridad() {
@@ -179,7 +202,7 @@ function asegurarEsquemaUnaVez() {
 }
 
 async function apiHealth(res) {
-  json(res, 200, { ok: true, servicio: "opoalerta-docker", version: VERSION, ts: new Date().toISOString() });
+  json(res, 200, { ok: true, servicio: "opoalerta-docker", version: VERSION, requiereToken: Boolean(process.env.ADMIN_TOKEN), ts: new Date().toISOString() });
 }
 
 // Caché de /api/estado (v2.3.11): el panel la sondea cada 45 s (y cada 4 s
@@ -299,7 +322,13 @@ async function apiIngesta(req, res, url) {
   let origen = "manual";
   try {
     const c = JSON.parse((await leerCuerpo(req)) || "{}");
-    fecha = c.fecha?.replace(/\D/g, "");
+    if (c.fecha) {
+      fecha = fechaFiltro(String(c.fecha));
+      if (!fecha) {
+        json(res, 400, { error: "Fecha no válida (usa AAAA-MM-DD)" });
+        return;
+      }
+    }
     if (c.origen === "prueba") origen = "prueba";
   } catch {
     /* sin cuerpo: hoy */
@@ -330,8 +359,8 @@ function fechaFiltro(valor) {
   return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === iso ? compacta : null;
 }
 
-async function apiConvocatorias(res, url) {
-  const p = url.searchParams;
+/** Traduce los parámetros de búsqueda a WHERE + parámetros (o null si no son válidos). */
+function filtroConvocatorias(p) {
   const q = (p.get("q") || "").trim();
   const idTematica = p.get("tematica") || "";
   const tematica = idTematica ? tematicaPorId(idTematica) : null;
@@ -342,7 +371,7 @@ async function apiConvocatorias(res, url) {
   if (desde === null || hasta === null || (desde && hasta && desde > hasta) ||
       (idTematica && !tematica) || q.length > 256 || !/^\d+$/.test(paginaTexto) ||
       !Number.isSafeInteger(pagina) || pagina < 1 || pagina > Math.floor(Number.MAX_SAFE_INTEGER / TAM_PAGINA)) {
-    return json(res, 400, { error: "Comprueba la búsqueda, las fechas, la temática y la página" });
+    return null;
   }
 
   const condiciones = [];
@@ -368,6 +397,15 @@ async function apiConvocatorias(res, url) {
     params.push(tematica.id);
   }
   const donde = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
+  return { donde, params, pagina, tematica };
+}
+
+const ERROR_FILTRO = "Comprueba la búsqueda, las fechas, la temática y la página";
+
+async function apiConvocatorias(res, url) {
+  const filtro = filtroConvocatorias(url.searchParams);
+  if (!filtro) return json(res, 400, { error: ERROR_FILTRO });
+  const { donde, params, pagina, tematica } = filtro;
   const total = obtenerFila(`SELECT COUNT(*) AS n FROM Convocatoria ${donde}`, ...params).n;
   const items = todas(
     `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ? OFFSET ?`,
@@ -377,10 +415,51 @@ async function apiConvocatorias(res, url) {
     ...(tematica ? { tematica: tematica.id } : {}) });
 }
 
+// Exportación CSV (v2.4.0): mismos filtros que la búsqueda, hasta 5000 filas.
+// Las celdas que empiezan por = + - @ se prefijan con ' para que una hoja de
+// cálculo no las ejecute como fórmula (inyección CSV).
+const MAX_CSV = 5000;
+function celdaCsv(valor) {
+  let texto = String(valor ?? "");
+  if (/^[=+\-@\t\r]/.test(texto)) texto = "'" + texto;
+  return /[",\n\r;']/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
+}
+async function apiConvocatoriasCsv(res, url) {
+  const filtro = filtroConvocatorias(url.searchParams);
+  if (!filtro) return json(res, 400, { error: ERROR_FILTRO });
+  const filas = todas(
+    `SELECT fechaBOE, fuente, tipo, ambito, departamento, titulo, urlHtml, urlPdf FROM Convocatoria ${filtro.donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ?`,
+    ...filtro.params, MAX_CSV
+  );
+  const cabecera = ["fecha", "boletin", "tipo", "ambito", "organismo", "titulo", "enlace", "pdf"];
+  const lineas = [cabecera.join(",")];
+  for (const f of filas) {
+    lineas.push([fechaBonita(f.fechaBOE), f.fuente, f.tipo, f.ambito, f.departamento, f.titulo, f.urlHtml, f.urlPdf].map(celdaCsv).join(","));
+  }
+  res.writeHead(200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Content-Disposition": `attachment; filename="convocatorias-${fechaHoyMadrid()}.csv"`,
+    "Cache-Control": "no-store",
+    ...cabecerasSeguridad(),
+  });
+  // BOM para que Excel detecte UTF-8 (tildes y eñes)
+  res.end("\uFEFF" + lineas.join("\r\n") + "\r\n");
+}
+
+// Topes de longitud (v2.4.0): evitan filas gigantes que luego se recorren en
+// cada ingesta y en cada pintado del panel.
+const LONGITUDES = { nombre: 120, keywords: 2000, organismo: 200, webhook: 300, canalId: 40 };
+function erroresLongitud(c) {
+  return Object.entries(LONGITUDES)
+    .filter(([campo, max]) => c[campo] != null && String(c[campo]).length > max)
+    .map(([campo, max]) => `«${campo}» admite como máximo ${max} caracteres`);
+}
+
 function validarCuerpoAlerta(c) {
   const errores = [];
   const nombre = String(c.nombre ?? "").trim();
   if (!nombre) errores.push("El nombre es obligatorio");
+  errores.push(...erroresLongitud(c));
   const modoKeywords = c.modoKeywords === "cualquiera" ? "cualquiera" : "todas";
   const ambito = AMBITOS.includes(String(c.ambito)) ? String(c.ambito) : "todos";
   const soloConvocatorias = c.soloConvocatorias !== false;
@@ -415,15 +494,19 @@ function alertaPublica(alerta) {
 async function apiAlertas(req, res) {
   if (req.method === "GET") {
     const hace7dias = new Date(Date.now() - 7 * 86400000).toISOString();
+    // v2.4.0: una sola consulta agregada en lugar de 3 por alerta (N+1).
+    const resumen = new Map(todas(
+      `SELECT alertaId, COUNT(*) AS total,
+              SUM(CASE WHEN estado = 'ok' AND enviadoAt >= ? THEN 1 ELSE 0 END) AS ok7,
+              MAX(enviadoAt) AS ultima
+       FROM Notificacion GROUP BY alertaId`, hace7dias
+    ).map((f) => [f.alertaId, f]));
     const alertas = todas(`SELECT * FROM Alerta ORDER BY createdAt DESC`).map((a) => {
-      const normalizada = alertaPublica(a);
+      const r = resumen.get(a.id);
       return {
-        ...normalizada,
-        stats: {
-          totalNotificaciones: obtenerFila(`SELECT COUNT(*) AS n FROM Notificacion WHERE alertaId = ?`, a.id).n,
-          ok7dias: obtenerFila(`SELECT COUNT(*) AS n FROM Notificacion WHERE alertaId = ? AND estado = 'ok' AND enviadoAt >= ?`, a.id, hace7dias).n,
-        },
-        ultimaNotificacion: obtenerFila(`SELECT enviadoAt FROM Notificacion WHERE alertaId = ? ORDER BY enviadoAt DESC LIMIT 1`, a.id)?.enviadoAt ?? null,
+        ...alertaPublica(a),
+        stats: { totalNotificaciones: r?.total ?? 0, ok7dias: r?.ok7 ?? 0 },
+        ultimaNotificacion: r?.ultima ?? null,
       };
     });
     json(res, 200, { alertas });
@@ -482,6 +565,11 @@ async function apiAlertaId(req, res, url, id) {
       return;
     }
     const datos = {};
+    const largos = erroresLongitud(c);
+    if (largos.length > 0) {
+      json(res, 400, { error: largos.join(" · ") });
+      return;
+    }
     if (c.nombre !== undefined) {
       const nombre = String(c.nombre).trim();
       if (!nombre) {
@@ -698,10 +786,11 @@ async function gestionar(req, res) {
       if (escritura && (!mismoOrigen || ["cross-site", "same-site"].includes(req.headers["sec-fetch-site"]))) {
         return json(res, 403, { error: "La escritura requiere el mismo origen" });
       }
-      if (escritura && !process.env.ADMIN_TOKEN) {
-        return json(res, 403, { error: "Panel en modo lectura. Configura ADMIN_TOKEN en el servidor." });
+      if (!hostPermitido(req.headers.host)) {
+        console.log(`[opoalerta] Host no reconocido «${String(req.headers.host).slice(0, 80)}» → 421 (añádelo a HOSTS_PERMITIDOS si es tuyo)`);
+        return json(res, 421, { error: "Nombre de host no reconocido. Añádelo a HOSTS_PERMITIDOS en el servidor." });
       }
-      if (escritura && !autorizado(req)) {
+      if (escritura && process.env.ADMIN_TOKEN && !autorizado(req)) {
         json(res, 401, { error: "Falta el token de administración (cabecera x-admin-token)" });
         return;
       }
@@ -724,6 +813,7 @@ async function gestionar(req, res) {
       if (ruta === "/api/estado") return apiEstado(res);
       if (ruta === "/api/ingesta") return apiIngesta(req, res, url);
       if (ruta === "/api/convocatorias") return apiConvocatorias(res, url);
+      if (ruta === "/api/convocatorias.csv") return apiConvocatoriasCsv(res, url);
       if (ruta === "/api/alertas") return apiAlertas(req, res);
       if (ruta === "/api/ajustes") return apiAjustes(req, res);
       if (ruta === "/api/fuentes/verificar") {
