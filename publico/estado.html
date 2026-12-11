@@ -6,14 +6,14 @@
   <title>Estado del servicio</title>
   <meta name="description" content="Estado de la ingesta de boletines: convocatorias guardadas, última ejecución y salud de cada fuente." />
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#059669" />
+  <meta name="theme-color" content="#1c4555" />
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/estilo.css" />
 </head>
 <body>
   <header>
     <div class="barra">
-      <span class="marca-limpia">Empleo público</span>
+      <a class="logo" href="/"><img class="logo-chivi" src="/static/logo.svg" alt="" width="36" height="36" /><span>Boletines</span></a>
       <nav class="navegacion" aria-label="Navegación principal">
         <a href="/#sistema">Sistema</a>
         <a href="/estado-servicio" aria-current="page">Estado del servicio</a>
@@ -47,9 +47,9 @@
         <div class="rejilla-fuentes rejilla-fuentes-amplia" id="salud-fuentes"><p class="cargando">Cargando…</p></div>
         <div class="leyenda" aria-hidden="true">
           <span><span class="punto-verde"></span> con datos</span>
-          <span><span class="punto-ambar"></span> sin datos ese día</span>
+          <span><span class="punto-gris"></span> sin publicar ese día</span>
           <span><span class="punto-rojo"></span> error</span>
-          <span><span class="punto-gris"></span> sin ejecutar</span>
+          <span><span class="punto-vacio"></span> sin ejecutar</span>
         </div>
       </div>
     </div>

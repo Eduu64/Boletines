@@ -4,6 +4,10 @@ Consulta el BOE y otros boletines oficiales para detectar convocatorias de emple
 
 En **Convocatorias** puedes filtrar por texto (título, organismo y extracto), temática, tipo, ámbito, boletín y fechas (con atajos «Hoy», «7 días» y «30 días») y descargar el resultado en CSV para abrirlo en una hoja de cálculo.
 
+## Aspecto del panel
+
+Chivi, una paloma mensajera dibujada en SVG (`publico/chivi.js`), acompaña al panel: su cara cambia según la última ingesta (sobre en el pico si hay novedades, lupa mientras consulta, dormida si los boletines no publican y mareada si alguno falla). El resumen tiene una portada del día, un carrusel de convocatorias recientes por temática, tus alertas en tarjetas y cada boletín como un sello. Tema claro y oscuro según el sistema; las animaciones se apagan con «reducir movimiento» y se pausan con la pestaña oculta. Todo va dentro de la app, sin fuentes ni imágenes externas.
+
 ## Despliegue en Homelab
 
 Desde [Homelab](https://github.com/Eduu64/Homelab), ejecuta `sh networks.sh` y `sh build-shared.sh`. Después, desde Boletines:

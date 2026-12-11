@@ -206,6 +206,7 @@ function pintarEstado() {
   $("stat-avisos").textContent = s.notificacionesOk;
   insigniaModo();
   pintarFranjaFuentes();
+  pintarPortada();
 
   // Scheduler (panel + sistema)
   const activo = estado.scheduler?.activo;
@@ -514,7 +515,8 @@ async function cargarConvocatorias() {
     $("pag-siguiente").disabled = datos.pagina >= datos.paginas;
     const caja = $("lista-convocatorias");
     if (datos.items.length === 0) {
-      caja.innerHTML = `<li class="vacio">Sin resultados con esos filtros.</li>`;
+      caja.innerHTML = `<li class="vacio con-chivi"><svg class="chivi" data-chivi="lee lupa" viewBox="0 0 250 190" aria-hidden="true"></svg><span>Chivi no encuentra nada con esos filtros. Prueba con un rango de fechas más amplio o quita algún filtro.</span></li>`;
+      Chivi.pintar(caja);
       return;
     }
     caja.innerHTML = datos.items.map((c) => itemConvocatoria(c, true)).join("");
@@ -599,6 +601,7 @@ async function cargarAlertas() {
   try {
     const datos = await api("/api/alertas");
     cacheAlertas = datos.alertas;
+    pintarAlertasPanel();
     const caja = $("lista-alertas");
     if (datos.alertas.length === 0) {
       caja.innerHTML = `<p class="vacio">Sin alertas todavía. Crea la primera con el formulario de la derecha.</p>`;
@@ -885,9 +888,150 @@ $("boton-verificar-fuentes").addEventListener("click", async () => {
 
 
 
+// ─── Resumen: portada con Chivi, recientes por temática y alertas ───────────
+
+/** Portada del resumen: titular del día y cara de Chivi según el estado. */
+function pintarPortada() {
+  const s = estado.stats;
+  const fuentes = estado.fuentesEstado ?? [];
+  const cuenta = (e) => fuentes.filter((f) => f.estado === e).length;
+  const conDatos = cuenta("ok"), sinDatos = cuenta("sin_datos"), conError = cuenta("error");
+  const enCurso = estado.ingestaEnCurso === true || ingestaManualEnMarcha;
+  const titulo = enCurso
+    ? "Chivi está repasando los boletines"
+    : s.hoy > 0 ? `${s.hoy} ${s.hoy === 1 ? "novedad" : "novedades"} hoy` : "Hoy todavía no hay novedades";
+  const sub = enCurso
+    ? "La ingesta está en marcha. Este resumen se actualiza solo al terminar."
+    : conError > 0
+      ? `${conError === 1 ? "Un boletín no respondió" : `${conError} boletines no respondieron`} en la última ingesta; el resto se leyó con normalidad.`
+      : s.hoy > 0
+        ? `Chivi ya ha traído lo publicado hoy. ${s.alertasActivas === 1 ? "Tu alerta activa avisa" : `Tus ${s.alertasActivas} alertas activas avisan`} a Discord de lo que encaje.`
+        : "Muchos boletines no publican en fin de semana ni festivos. Chivi vuelve a mirar en la próxima ingesta.";
+  if ($("portada-titulo").textContent !== titulo) $("portada-titulo").textContent = titulo;
+  $("portada-sub").textContent = sub;
+  $("portada-ficha").innerHTML = fuentes.length
+    ? `<span><b>${conDatos}</b> con datos</span><span><b>${sinDatos}</b> sin publicar</span><span><b>${conError}</b> con error</span>`
+    : "";
+  const cara = enCurso ? "lee lupa" : conError > 0 ? "mareo" : s.hoy > 0 ? "feliz carta vuela" : "dormida zz";
+  Chivi.poner($("chivi-portada"), cara);
+  $("chivi-portada").setAttribute("aria-label", {
+    "lee lupa": "Chivi, la paloma de Boletines, repasa los boletines con una lupa",
+    mareo: "Chivi, la paloma de Boletines, está mareada: algún boletín ha fallado",
+    "feliz carta vuela": "Chivi, la paloma de Boletines, vuela con un sobre en el pico",
+    "dormida zz": "Chivi, la paloma de Boletines, duerme: hoy no hay novedades",
+  }[cara]);
+  Chivi.poner($("chivi-boletines"), enCurso ? "lee lupa" : conError > 0 ? "mareo" : conDatos > 0 ? "feliz carta" : "dormida zz");
+}
+
+$("ver-hoy").addEventListener("click", () => {
+  irAPestana("convocatorias");
+  document.querySelector('[data-rango="0"]').click();
+  $("tab-convocatorias").focus();
+});
+$("ir-alertas").addEventListener("click", () => { irAPestana("alertas"); $("tab-alertas").focus(); });
+
+const CLAVE_TEMA = "boletines.tematica";
+let temaActual = (() => {
+  try { const t = localStorage.getItem(CLAVE_TEMA); return TEMATICAS_UI.some(([id]) => id === t) ? t : "tic"; } catch { return "tic"; }
+})();
+const carruselTemas = Chivi.carrusel($("pista-tematicas"), $("puntos-tematicas"), $("tem-anterior"), $("tem-siguiente"));
+$("chips-tematicas").innerHTML = TEMATICAS_UI.map(
+  ([id, nombre]) => `<button type="button" class="chip" data-tema="${id}" aria-pressed="${id === temaActual}">${escapar(nombre)}</button>`
+).join("");
+$("chips-tematicas").addEventListener("click", (ev) => {
+  const boton = ev.target.closest("[data-tema]");
+  if (!boton || boton.dataset.tema === temaActual) return;
+  temaActual = boton.dataset.tema;
+  try { localStorage.setItem(CLAVE_TEMA, temaActual); } catch {}
+  for (const b of $("chips-tematicas").children) b.setAttribute("aria-pressed", String(b === boton));
+  cargarTematica();
+});
+
+function tarjetaTema(c) {
+  const url = enlaceOficial(c.urlHtml) || enlaceOficial(c.urlPdf);
+  const titulo = escapar(c.titulo);
+  return `<article class="conv">
+    <div class="conv-dibujo">${Chivi.tema(temaActual)}<span class="sello">${escapar((c.fuente ?? "").toUpperCase())}</span></div>
+    <div class="conv-texto">
+      <span class="etiqueta tipo-${escapar(c.tipo)}">${escapar(ETIQUETAS_TIPO[c.tipo] ?? c.tipo ?? "")}</span>
+      <h3>${url ? `<a href="${url}" target="_blank" rel="noreferrer">${titulo}</a>` : titulo}</h3>
+      ${c.departamento ? `<p class="conv-org">${escapar(c.departamento)}</p>` : ""}
+      <p class="conv-fecha">${fechaBonita(c.fechaBOE)}</p>
+    </div>
+  </article>`;
+}
+
+let peticionTema = 0;
+async function cargarTematica() {
+  const solicitud = ++peticionTema;
+  const pista = $("pista-tematicas");
+  try {
+    const datos = await api(`/api/convocatorias?pagina=1&tematica=${encodeURIComponent(temaActual)}`);
+    if (solicitud !== peticionTema) return;
+    const items = datos.items.slice(0, 12);
+    pista.innerHTML = items.length
+      ? items.map(tarjetaTema).join("") +
+        (datos.total > items.length ? `<article class="conv conv-mas"><button type="button" class="boton secundario" data-ver-tema>Ver las ${datos.total}</button></article>` : "")
+      : `<div class="conv-vacia"><svg class="chivi" data-chivi="dormida zz" viewBox="0 0 250 190" aria-hidden="true"></svg><p>Todavía no hay convocatorias guardadas de <b>${escapar(nombreTematica(temaActual))}</b>.</p></div>`;
+    Chivi.pintar(pista);
+    pista.classList.remove("cambia");
+    void pista.offsetWidth;
+    pista.classList.add("cambia");
+    carruselTemas.inicio();
+  } catch {
+    if (solicitud === peticionTema && pista.querySelector(".cargando")) pista.innerHTML = `<p class="vacio">No se pudieron cargar las convocatorias.</p>`;
+  }
+}
+$("pista-tematicas").addEventListener("click", async (ev) => {
+  if (!ev.target.closest("[data-ver-tema]")) return;
+  await rellenarSelectorTematicas();
+  $("b-tematica").value = temaActual;
+  paginaConvs = 1;
+  irAPestana("convocatorias");
+  $("tab-convocatorias").focus();
+});
+
+/** Tarjetas de alertas en el resumen (las activas y con más avisos primero). */
+function pintarAlertasPanel() {
+  const caja = $("panel-alertas");
+  if (cacheAlertas.length === 0) {
+    caja.innerHTML = `<div class="alerta-vacia">${Chivi.sobre(false)}<p>Aún no tienes alertas. Crea una y Chivi te avisará en Discord.</p><button type="button" class="boton secundario" data-ir-alertas>Crear alerta</button></div>`;
+    return;
+  }
+  const orden = [...cacheAlertas].sort((a, b) => Number(b.activa) - Number(a.activa) || b.stats.ok7dias - a.stats.ok7dias);
+  const visibles = orden.slice(0, 6);
+  caja.innerHTML =
+    visibles
+      .map((a) => {
+        const palabras = [...(a.tematicas ?? []).map(nombreTematica), ...(a.keywords ?? "").split(",").map((x) => x.trim()).filter(Boolean)].slice(0, 3);
+        const ultimo = a.ultimaNotificacion ? new Date(a.ultimaNotificacion).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "Ninguno";
+        return `<article class="alerta-tarjeta${a.activa ? "" : " pausada"}">
+        <span class="etiqueta ${a.activa ? "ok" : "neutra"} alerta-estado">${a.activa ? "Activa" : "En pausa"}</span>
+        <div class="alerta-cifra">${Chivi.sobre(a.activa && a.stats.ok7dias > 0)}<div><strong>${a.stats.ok7dias}</strong><small>avisos en 7 días</small></div></div>
+        <h3>${escapar(a.nombre)}</h3>
+        ${palabras.length ? `<div class="palabras">${palabras.map((k) => `<span>${escapar(k)}</span>`).join("")}</div>` : ""}
+        <dl>
+          <dt>Boletines</dt><dd>${a.boletines?.length ? a.boletines.map((b) => escapar(String(b).toUpperCase())).join(", ") : "Todos"}</dd>
+          <dt>Tipo</dt><dd>${a.soloConvocatorias ? "Solo convocatorias" : "Todos"}</dd>
+          <dt>Último aviso</dt><dd>${escapar(ultimo)}</dd>
+        </dl>
+      </article>`;
+      })
+      .join("") +
+    `<button type="button" class="alerta-tarjeta alerta-mas" data-ir-alertas><span class="mas" aria-hidden="true">+</span><strong>${cacheAlertas.length > visibles.length ? `Ver las ${cacheAlertas.length} alertas` : "Gestionar alertas"}</strong><small>Crear, editar, probar o pausar</small></button>`;
+}
+$("panel-alertas").addEventListener("click", (ev) => {
+  if (!ev.target.closest("[data-ir-alertas]")) return;
+  irAPestana("alertas");
+  $("tab-alertas").focus();
+});
+
 // ─── Arranque ────────────────────────────────────────────────────────────────
 
+Chivi.revelar();
 recargarEstado().then(cargarUltimas);
+cargarTematica();
+cargarAlertas();
 // Sondeo en pausa mientras la pestaña del navegador no esté visible; refresco
 // inmediato al volver a ella (v2.3.11).
 let temporizadorEstado;
