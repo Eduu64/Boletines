@@ -1,4 +1,4 @@
-// OpoAlerta Docker v2.4.0 · punto de entrada
+// OpoAlerta Docker v2.5.0 · punto de entrada
 // Un solo proceso Node: servidor HTTP + programador + SQLite (node:sqlite).
 // Sin React, sin Next.js, sin dependencias npm: node_modules no existe.
 

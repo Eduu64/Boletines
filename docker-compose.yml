@@ -1,7 +1,7 @@
 services:
   opoalerta:
     build: .
-    image: opoalerta-docker:2.4.0
+    image: opoalerta-docker:2.5.0
     container_name: opoalerta
     restart: unless-stopped
     environment:
@@ -11,6 +11,12 @@ services:
       BACKFILL_DIAS: ${BACKFILL_DIAS:-7}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_CANAL_ID: ${DISCORD_CANAL_ID:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      # Verificación opcional con IA local (perfil «llm»; vacío = desactivada)
+      LLM_URL: ${LLM_URL:-}
+      LLM_MODELO: ${LLM_MODELO:-qwen2.5:0.5b}
+      LLM_HILOS: ${LLM_HILOS:-1}
+      LLM_PRESUPUESTO_MIN: ${LLM_PRESUPUESTO_MIN:-30}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       HOSTS_PERMITIDOS: ${HOSTS_PERMITIDOS:-}
       CORTAFUEGOS_SALIDA: ${CORTAFUEGOS_SALIDA:-lista}
@@ -21,8 +27,8 @@ services:
       NODE_USE_ENV_PROXY: '1'
       HTTP_PROXY: http://proxy:3128
       HTTPS_PROXY: http://proxy:3128
-      NO_PROXY: localhost,127.0.0.1,proxy
-      no_proxy: localhost,127.0.0.1,proxy
+      NO_PROXY: localhost,127.0.0.1,proxy,ollama
+      no_proxy: localhost,127.0.0.1,proxy,ollama
     volumes:
     - opoalerta-data:/app/data
     networks:
@@ -97,6 +103,36 @@ services:
       timeout: 6s
       retries: 3
       start_period: 10s
+  # v2.5.0 · IA local OPCIONAL para verificar la clasificación. Solo arranca
+  # con «--profile llm». Un hilo de CPU, un modelo cargado como máximo y se
+  # descarga de la RAM a los 30 s de la última petición: fuera de la ingesta
+  # diaria apenas ocupa memoria (~30 MB del proceso de Ollama).
+  ollama:
+    image: ollama/ollama:latest
+    container_name: opoalerta-ollama
+    profiles: [llm]
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: '1'
+      OLLAMA_MAX_LOADED_MODELS: '1'
+      OLLAMA_KEEP_ALIVE: 30s
+    volumes:
+    - opoalerta-ollama:/root/.ollama
+    networks:
+      interna:
+        aliases:
+        - ollama
+      salida: {}
+    mem_limit: ${LIMITE_MEMORIA_LLM:-768m}
+    cpus: ${CPUS_LLM:-1.0}
+    pids_limit: 128
+    security_opt:
+    - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: '2'
 networks:
   interna:
     external: true
@@ -105,3 +141,5 @@ networks:
 volumes:
   opoalerta-data:
     name: opoalerta-data
+  opoalerta-ollama:
+    name: opoalerta-ollama

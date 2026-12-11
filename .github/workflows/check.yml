@@ -13,6 +13,7 @@ jobs:
       - run: node --test scripts/prueba-programacion.mjs
       - run: node scripts/prueba-fixtures.mjs
       - run: node scripts/test-matching-e2e.js
+      - run: node scripts/prueba-clasificador.mjs
       - run: node scripts/prueba-boletines-alerta.mjs
       - run: node scripts/prueba-ambito.mjs
       - run: node scripts/prueba-cortafuegos.mjs

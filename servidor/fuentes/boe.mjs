@@ -387,13 +387,33 @@ export const fuenteBOE = {
   obtener,
 };
 
-/** Enriquecimiento: ámbito geográfico del XML de un documento del BOE. */
-export async function obtenerAmbitoBOE(identificador) {
+/** Extrae del XML de un documento del BOE su ámbito y un resumen del cuerpo
+ * (v2.5.0). El resumen es clave: los anuncios locales del BOE se titulan
+ * «…referente a la convocatoria para proveer varias plazas» y la plaza real
+ * («Técnico de Sistemas Informáticos», «Agente de Policía Local»…) solo
+ * aparece en el primer párrafo del texto. Exportada para las pruebas. */
+export function parsearDocumentoBOE(xml) {
+  const ambito =
+    /<ambito\b[^>]*>([^<]+)<\/ambito>/i.exec(xml)?.[1]?.trim() ||
+    /<origen_legislativo\b[^>]*>([^<]+)<\/origen_legislativo>/i.exec(xml)?.[1]?.trim() ||
+    null;
+  const texto = textoDe(xml, "texto");
+  const resumen = texto ? texto.replace(/\s+/g, " ").trim().slice(0, 900) : null;
+  return { ambito, resumen };
+}
+
+/** Enriquecimiento: ámbito geográfico y resumen del cuerpo de un documento
+ * del BOE. Devuelve null si no se pudo descargar. */
+export async function obtenerDetalleBOE(identificador) {
   try {
     const xml = await descargar(`${BASE}/diario_boe/xml.php?id=${identificador}`, { accept: "application/xml", timeoutMs: 8000, intentos: 1 });
-    const m = /<ambito>([^<]+)<\/ambito>/i.exec(xml);
-    return m ? m[1].trim() : null;
+    return parsearDocumentoBOE(xml);
   } catch {
     return null;
   }
+}
+
+/** Compatibilidad: solo el ámbito. */
+export async function obtenerAmbitoBOE(identificador) {
+  return (await obtenerDetalleBOE(identificador))?.ambito ?? null;
 }

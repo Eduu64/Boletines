@@ -1,8 +1,8 @@
 # OpoAlerta
 
-Consulta el BOE y otros boletines oficiales para detectar convocatorias de empleo público. Guarda anuncios, alertas y estado de ingesta en SQLite. El panel permite revisar coincidencias y configurar avisos de Discord.
+Consulta el BOE y otros boletines oficiales para detectar convocatorias de empleo público. Guarda anuncios, alertas y estado de ingesta en SQLite. El panel permite revisar coincidencias y configurar avisos de Discord (por webhook, sin bot).
 
-En **Convocatorias** puedes filtrar por texto, temática, tipo, ámbito, boletín y fechas (con atajos «Hoy», «7 días» y «30 días») y descargar el resultado en CSV para abrirlo en una hoja de cálculo.
+En **Convocatorias** puedes filtrar por texto (título, organismo y extracto), temática, tipo, ámbito, boletín y fechas (con atajos «Hoy», «7 días» y «30 días») y descargar el resultado en CSV para abrirlo en una hoja de cálculo.
 
 ## Despliegue en Homelab
 
@@ -53,6 +53,31 @@ Un boletín caído **no impide al resto**: cada fuente se ejecuta por separado y
 
 En el BOE, la **2A es «Nombramientos, situaciones e incidencias»**: solo comunica quién ya ha sido nombrado (catedráticos, destinos resueltos…), no convoca plazas. Las **convocatorias de personal laboral** (fijo y temporal) se publican en la **2B «Oposiciones y concursos»** — comprobado con el BOE real del sábado 31/10/2026: epígrafe «Personal laboral» (p. ej. Tribunal de Cuentas, personal laboral fijo por promoción interna) y «Personal funcionario y laboral» (decenas de ayuntamientos). La ingesta lee la 2B completa y el matching cruza con tus palabras clave («personal laboral», categorías…), así que estas plazas **sí disparan tus alertas**. La alerta precargada **«Empleo público · Personal laboral e Ingeniería de obra»** ya viene lista.
 
+## Clasificación de anuncios (v2.5.0)
+
+Cada anuncio guardado lleva un **tipo**, unas **temáticas** y, cuando se puede, un **extracto** del texto. Todo se calcula en `servidor/clasificador.mjs`:
+
+- **Tipo**: `convocatoria` (proceso nuevo al que puedes presentarte), `provision` (libre designación, concursos de traslados o méritos entre funcionarios), `lista` (admitidos, aprobados, notas, fechas de examen), `resolucion` (tribunales, nombramientos, adjudicaciones, plazas desiertas), `correccion`, `oep` (oferta de empleo público anual) y `otro`. «Solo convocatorias» deja pasar solo el primero.
+- **Temáticas** (Informática · TIC, Sanidad, Personal laboral…): se deducen del **objeto** del anuncio (lo que va tras «por la que…»), no del organismo que lo firma, y del extracto. El organismo solo cuenta como pista débil. Una alerta puede limitarse a una o varias temáticas.
+- **Palabras clave**: se buscan como palabra (o inicio de palabra), no como trozo de texto: «TIC» ya no casa con «política» ni «prácticas», e «informática» casa con «informático».
+- **Extracto**: del BOE se lee el primer párrafo de cada documento (los anuncios locales solo dicen «proveer varias plazas» en el título; la plaza real está en el texto). Del CIDO se toma la titulación, el tipo de personal y el plazo.
+
+Al arrancar una versión con reglas nuevas, la base existente se reclasifica sola (unos segundos). Las alertas creadas con la antigua plantilla TIC, que incluía «grupo A1, grupo A2» y saltaba con cualquier plaza A1/A2, pasan a usar la temática TIC.
+
+### Verificación con IA local (opcional)
+
+Si defines `LLM_URL`, cada anuncio nuevo se revisa además con un modelo pequeño servido por [Ollama](https://ollama.com) en la misma red interna. El modelo **verifica** las reglas, no las sustituye: puede vetar una falsa convocatoria, quitar temáticas en las que no coincide y proponer temáticas cuando las reglas no encontraron ninguna. Si no responde, se quedan las reglas.
+
+Está pensado para un servidor con poca RAM: un hilo de CPU, contexto corto, una petición cada vez y el modelo se descarga de la memoria a los 30 s de terminar. Tarda más (unos segundos por anuncio), pero solo durante la ingesta diaria.
+
+```sh
+docker compose -f docker-compose.reforzado.yml --profile llm up -d
+docker exec opoalerta-ollama ollama pull qwen2.5:0.5b   # ~400 MB, una sola vez
+# en .env: LLM_URL=http://ollama:11434  y reinicia opoalerta
+```
+
+`qwen2.5:1.5b` acierta más, pero necesita ~1,1 GB mientras clasifica (sube `LIMITE_MEMORIA_LLM`).
+
 ## Datos y copias de seguridad
 
 La base de datos vive en el volumen `opoalerta-data`. Para una copia coherente, detén el servicio de la app antes de copiar el volumen y vuelve a arrancarlo cuando termines:
@@ -73,7 +98,9 @@ Conserva una copia independiente y comprueba su restauración antes de migrar o 
 | `ENABLE_SCHEDULER` | `1` activa la ingesta programada. |
 | `ZONA_HORARIA` y `TZ` | Por defecto, `Europe/Madrid`. |
 | `BACKFILL_DIAS` | Días que se revisan para recuperar ingestas pendientes. Por defecto, 7. |
-| `DISCORD_BOT_TOKEN` y `DISCORD_CANAL_ID` | Credenciales y canal para los avisos. Guarda el token fuera de Git. |
+| `DISCORD_WEBHOOK_URL` | Webhook global de Discord (recomendado, sin bot). También se puede pegar en **Sistema → Ajustes generales**. Una alerta con webhook propio lo usa en su lugar. |
+| `DISCORD_BOT_TOKEN` y `DISCORD_CANAL_ID` | Modo antiguo con bot. Solo se usa si no hay ningún webhook. Guarda el token fuera de Git. |
+| `LLM_URL`, `LLM_MODELO`, `LLM_HILOS`, `LLM_PRESUPUESTO_MIN` | Verificación opcional con IA local (ver arriba). Vacío = desactivada. |
 | `ADMIN_TOKEN` | Opcional. Vacío: el panel se edita libremente desde la LAN (detrás del login de Homelab). Con valor: guardar cambios pide esa clave, que el panel solicita en un diálogo y puede recordar en el navegador. |
 | `HOSTS_PERMITIDOS` | Nombres extra con los que abres el panel (p. ej. `boletines.midominio.es`), separados por comas. Las IPs, `localhost`, los nombres sin punto y los sufijos `.lan`, `.local`, `.home.arpa`, `.internal` y `.ts.net` ya valen. Protege frente a DNS rebinding. |
 | `CORTAFUEGOS_SALIDA` y `SALIDA_EXTRA` | Controlan el filtro de salida de la aplicación. Tinyproxy tiene también su lista independiente. |

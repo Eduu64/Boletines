@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { request } from "node:http";
+import { request, createServer } from "node:http";
 import { setTimeout as esperar } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -48,7 +48,16 @@ async function conApp(puerto, env, fn) {
   }
 }
 
-await conApp(3901, {}, async () => {
+// v2.5.0: receptor local que hace de webhook de Discord
+const capturas = [];
+const receptor = createServer((req, res) => {
+  let d = "";
+  req.on("data", (c) => (d += c));
+  req.on("end", () => { capturas.push(d); res.writeHead(204); res.end(); });
+});
+await new Promise((r) => receptor.listen(3911, "127.0.0.1", r));
+
+await conApp(3901, { PERMITIR_WEBHOOKS_LOCALES: "1" }, async () => {
   const p = 3901;
   const salud = JSON.parse((await pedir(p, "GET", "/api/health")).texto);
   ok("sin ADMIN_TOKEN el panel no pide clave", salud.requiereToken === false);
@@ -69,7 +78,21 @@ await conApp(3901, {}, async () => {
   const csv = await pedir(p, "GET", "/api/convocatorias.csv");
   ok("exportación CSV", csv.status === 200 && /text\/csv/.test(csv.headers["content-type"]) && csv.texto.includes("fecha,boletin"));
   ok("CSV con filtros no válidos → 400", (await pedir(p, "GET", "/api/convocatorias.csv?desde=2026-99-99")).status === 400);
+
+  // v2.5.0: webhook global de Discord (sin bot)
+  const sinDestino = await pedir(p, "POST", "/api/discord/probar");
+  ok("probar Discord sin destino → 400 que pide webhook", sinDestino.status === 400 && /webhook/i.test(sinDestino.texto));
+  const guardado = await pedir(p, "PUT", "/api/ajustes", { cuerpo: { webhookPorDefecto: "http://127.0.0.1:3911/captura" } });
+  const aj = JSON.parse(guardado.texto).ajustes ?? {};
+  ok("webhook global guardado y enmascarado", guardado.status === 200 && aj.tieneWebhook === true && !String(aj.webhookPorDefecto).includes("3911"));
+  const prueba = await pedir(p, "POST", "/api/discord/probar");
+  ok("probar Discord usa el webhook global", prueba.status === 200 && JSON.parse(prueba.texto).ok === true && capturas.length === 1, prueba.texto);
+  ok("webhook global no-Discord rechazado", (await pedir(p, "PUT", "/api/ajustes", { cuerpo: { webhookPorDefecto: "https://evil.com/api/webhooks/x" } })).status === 400);
+  ok("temática desconocida en alerta → 400", (await pedir(p, "POST", "/api/alertas", { cuerpo: { nombre: "x", tematicas: ["marte"] } })).status === 400);
+  const alertaTic = await pedir(p, "POST", "/api/alertas", { cuerpo: { nombre: "TIC", tematicas: ["tic"] } });
+  ok("alerta con temática tic", alertaTic.status === 201 && JSON.stringify(JSON.parse(alertaTic.texto).alerta.tematicas) === '["tic"]');
 });
+receptor.close();
 
 await conApp(3902, { ADMIN_TOKEN: "clave-de-prueba-123" }, async () => {
   const p = 3902;
