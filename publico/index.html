@@ -6,40 +6,72 @@
   <title>Empleo público · Panel local</title>
   <meta name="description" content="Panel local de alertas de oposiciones y personal laboral: ingesta diaria del BOE y de 15 boletines oficiales, avisos a Discord. Sin telemetría, todo local." />
   <meta name="robots" content="noindex" />
-  <meta name="theme-color" content="#059669" />
+  <meta name="theme-color" content="#1c4555" />
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/static/estilo.css" />
 </head>
 <body>
-  <header>
-    <div class="barra">
-      <span class="marca-limpia">Boletines</span>
-      <nav class="navegacion" aria-label="Navegación principal">
-        <span class="insignia-modo" id="insignia-modo" role="status" title="Modo de ingesta">Consultando modo…</span>
-      </nav>
+  <div class="app">
+  <aside class="lateral">
+    <a class="logo" href="/" aria-label="Boletines, inicio"><svg class="logo-chivi" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><circle cx="44" cy="46" r="30" fill="#cddbe1" stroke="#182630" stroke-width="5"/><path d="M28 18q3-12 14-8q-3 7-8 10" fill="#cddbe1" stroke="#182630" stroke-width="4" stroke-linejoin="round"/><path d="M72 40l22 8-22 10z" fill="#e3a43c" stroke="#182630" stroke-width="4.5" stroke-linejoin="round"/><circle cx="54" cy="40" r="6" fill="#182630"/><circle cx="52" cy="38" r="2" fill="#fff"/><g transform="translate(70 58) rotate(10)"><rect width="40" height="27" rx="4" fill="#fff" stroke="#182630" stroke-width="4.5"/><path d="M3 4l17 12 17-12" fill="none" stroke="#182630" stroke-width="4" stroke-linejoin="round"/></g></svg><span>Boletines</span></a>
+    <div class="pestanas" role="tablist" aria-label="Secciones del panel">
+      <button class="pestana" role="tab" id="tab-panel" aria-controls="panel" aria-selected="true"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z"/></svg><span>Resumen</span></button>
+      <button class="pestana" role="tab" id="tab-convocatorias" aria-controls="convocatorias" aria-selected="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 4h11l3 3v13H5zM8 9h8M8 13h8M8 17h5"/></svg><span>Convocatorias</span></button>
+      <button class="pestana" role="tab" id="tab-alertas" aria-controls="alertas" aria-selected="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><span>Alertas</span></button>
+      <button class="pestana" role="tab" id="tab-sistema" aria-controls="sistema" aria-selected="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></svg><span>Sistema</span></button>
     </div>
-  </header>
+    <div class="pie-lateral">
+      <span class="insignia-modo" id="insignia-modo" role="status" title="Modo de ingesta">Consultando modo…</span>
+    </div>
+  </aside>
 
   <main class="espacio">
-    <div class="pestanas" role="tablist" aria-label="Secciones del panel">
-      <button class="pestana" role="tab" id="tab-panel" aria-controls="panel" aria-selected="true">Panel</button>
-      <button class="pestana" role="tab" id="tab-convocatorias" aria-controls="convocatorias" aria-selected="false">Convocatorias</button>
-      <button class="pestana" role="tab" id="tab-alertas" aria-controls="alertas" aria-selected="false">Alertas</button>
-      <button class="pestana" role="tab" id="tab-sistema" aria-controls="sistema" aria-selected="false">Sistema</button>
-    </div>
-
     <!-- ══════════ PANEL ══════════ -->
     <section class="seccion" id="panel" role="tabpanel" aria-labelledby="tab-panel">
-      <h1 class="titulo-vista">Resumen de actividad</h1>
-      <div class="rejilla-stats">
+      <section class="portada" aria-labelledby="portada-titulo">
+        <div class="portada-texto">
+          <h1 class="titulo-vista" id="portada-titulo">Resumen de actividad</h1>
+          <p class="portada-sub" id="portada-sub">Consultando el estado de los boletines…</p>
+          <p class="portada-ficha" id="portada-ficha"></p>
+          <div class="portada-acciones">
+            <button type="button" class="boton claro" id="ver-hoy">Ver las de hoy</button>
+            <button type="button" class="boton fantasma" id="ir-alertas">Gestionar alertas</button>
+          </div>
+        </div>
+        <div class="portada-arte"><svg class="chivi" id="chivi-portada" data-chivi="feliz carta vuela" viewBox="0 0 250 190" role="img" aria-label="Chivi, la paloma mensajera de Boletines"></svg></div>
+      </section>
+      <div class="rejilla-stats aparece">
         <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Convocatorias guardadas</div><div class="valor" id="stat-total">…</div></div></div></div>
         <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Novedades hoy</div><div class="valor" id="stat-hoy">…</div></div></div></div>
         <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Alertas activas</div><div class="valor" id="stat-alertas">…</div><div class="detalle" id="stat-alertas-detalle"></div></div></div></div>
         <div class="tarjeta"><div class="cuerpo stat"><div><div class="etiqueta">Avisos Discord</div><div class="valor" id="stat-avisos">…</div><div class="detalle">enviados correctamente</div></div></div></div>
       </div>
 
-      <div class="tarjeta margen-arriba-grande">
-        <div class="cabecera"><h2>Estado de los boletines</h2><p class="descripcion">Resultado de la última ingesta de cada fuente (16 boletines oficiales)</p></div>
+      <section class="bloque aparece" aria-labelledby="t-tematicas">
+        <div class="bloque-cab">
+          <h2 id="t-tematicas">Recientes por temática</h2>
+          <p class="descripcion">Lo último de cada tema, de cualquier boletín. Elige una temática y desliza.</p>
+          <div class="carrusel-botones">
+            <button type="button" class="carrusel-boton" id="tem-anterior" aria-label="Anteriores"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="carrusel-boton" id="tem-siguiente" aria-label="Siguientes"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="chips" id="chips-tematicas" role="group" aria-label="Temáticas"></div>
+        <div class="pista" id="pista-tematicas" tabindex="0" aria-label="Convocatorias recientes de la temática elegida" aria-live="polite"><p class="cargando">Cargando…</p></div>
+        <div class="puntos" id="puntos-tematicas" aria-label="Ir a una convocatoria"></div>
+      </section>
+
+      <section class="bloque aparece" aria-labelledby="t-mis-alertas">
+        <div class="bloque-cab">
+          <h2 id="t-mis-alertas">Tus alertas</h2>
+          <p class="descripcion">Cada alerta cruza los anuncios nuevos con tus palabras clave y avisa a Discord.</p>
+        </div>
+        <div class="alertas-resumen" id="panel-alertas"><p class="cargando">Cargando…</p></div>
+      </section>
+
+      <div class="tarjeta tarjeta-boletines aparece">
+        <div class="cabecera"><h2>Boletines de hoy</h2><p class="descripcion">Un sello por boletín con el resultado de su última ingesta. Un fallo no frena al resto.</p></div>
+        <svg class="chivi chivi-boletines" id="chivi-boletines" data-chivi="lee lupa" viewBox="0 0 250 190" aria-hidden="true"></svg>
         <div class="cuerpo">
           <div class="rejilla-fuentes" id="franja-fuentes"><p class="cargando">Cargando…</p></div>
           <div class="cuerpo" id="recuperar-estado" hidden>
@@ -48,15 +80,15 @@
           </div>
           <div class="leyenda" aria-hidden="true">
             <span><span class="punto-verde"></span> con datos</span>
-            <span><span class="punto-ambar"></span> sin datos ese día</span>
+            <span><span class="punto-gris"></span> sin publicar ese día</span>
             <span><span class="punto-rojo"></span> error</span>
-            <span><span class="punto-gris"></span> sin ejecutar</span>
+            <span><span class="punto-vacio"></span> sin ejecutar</span>
           </div>
           <p class="ayuda" id="franja-detalle"></p>
         </div>
       </div>
 
-      <div class="cuadricula-2 margen-arriba-grande">
+      <div class="cuadricula-2 aparece">
         <div class="tarjeta">
           <div class="cabecera"><h2>Últimas convocatorias</h2></div>
           <div class="cuerpo"><ul class="lista-convs" id="ultimas"><li class="vacio">Cargando…</li></ul></div>
@@ -308,6 +340,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <!-- Diálogo de edición de alerta -->
   <dialog id="dialogo-alerta" aria-labelledby="titulo-editar-alerta">
@@ -364,6 +397,7 @@
   </dialog>
 
   <div id="avisos" aria-live="polite"></div>
+  <script src="/static/chivi.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>
