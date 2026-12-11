@@ -151,6 +151,7 @@ a.boton { text-decoration: none; }
 .pista > * { scroll-snap-align: start; }
 .pista > .cargando, .pista > .vacio, .pista > .conv-vacia { grid-column: 1 / -1; }
 .puntos { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px; }
+.puntos[hidden] { display: none; }
 .puntos button { width: 26px; height: 26px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
 .puntos button::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: var(--borde-2); transition: width .25s, background .25s; }
 .puntos button[aria-current="true"]::before { width: 22px; background: var(--petroleo); }
@@ -230,7 +231,9 @@ label { display: block; font-size: .9rem; font-weight: 650; margin-bottom: 5px; 
 .fila-filtros .campo-filtro { grid-column: span 2; }
 .fila-filtros .campo-filtro.ancho { grid-column: span 8; }
 .fila-filtros .campo-filtro.tematica { grid-column: span 4; }
-.fila-filtros > .boton { grid-column: span 2; }
+.fila-filtros > .boton { grid-column: span 2; white-space: nowrap; }
+/* «Limpiar filtros» queda en su propia fila: más ancha para que no parta en dos líneas */
+.fila-filtros > .boton.secundario { grid-column: span 3; }
 @media (max-width: 1199px) {
   .fila-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fila-filtros .campo-filtro, .fila-filtros .campo-filtro.ancho, .fila-filtros .campo-filtro.tematica, .fila-filtros > .boton { grid-column: auto; }
@@ -247,8 +250,7 @@ label { display: block; font-size: .9rem; font-weight: 650; margin-bottom: 5px; 
 
 .cuadricula-campos { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
 @media (min-width: 560px) { .cuadricula-campos { grid-template-columns: 1fr 1fr; } }
-.cuadricula-boletines { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-@media (min-width: 920px) { .cuadricula-boletines { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cuadricula-boletines { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: 6px; margin-bottom: 8px; }
 .check-boletin { display: flex; align-items: center; gap: 8px; margin: 0; padding: .45rem .65rem; border: 1.5px solid var(--borde); border-radius: 10px; font-weight: 550; font-size: .86rem; cursor: pointer; }
 .check-boletin:hover { border-color: var(--borde-2); }
 .check-boletin:has(input:checked) { border-color: var(--petroleo); background: var(--lavado); }
@@ -342,6 +344,19 @@ header { border-bottom: 1px solid var(--borde); background: var(--lateral); }
 .barra { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 clamp(16px, 3vw, 40px); }
 .marca-limpia { font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; }
 .navegacion { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.barra { flex-wrap: wrap; }
+@media (max-width: 560px) {
+  /* Móvil: la navegación baja a su propia fila en lugar de montarse sobre el logo */
+  .navegacion { margin-left: 0; flex: 1 0 100%; padding-bottom: 8px; }
+  /* La tabla de detalle pasa a fichas: cada boletín en un bloque con sus datos etiquetados */
+  #tabla-fuentes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #tabla-fuentes, #tabla-fuentes tbody, #tabla-fuentes tr { display: block; }
+  #tabla-fuentes tr { padding: 10px 0; border-bottom: 1px solid var(--borde); }
+  #tabla-fuentes td { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 3px 0; border: 0; text-align: left; }
+  #tabla-fuentes td[data-etiqueta]::before { content: attr(data-etiqueta); flex: 0 0 40%; color: var(--tinta-3); font-size: .85rem; font-weight: 600; }
+  #tabla-fuentes td:first-child { display: block; padding-bottom: 6px; }
+  #tabla-fuentes td:first-child::before { content: none; }
+}
 .navegacion a { padding: .45rem .8rem; border-radius: 10px; color: var(--tinta-3); text-decoration: none; font-weight: 650; }
 .navegacion a:hover, .navegacion a[aria-current="page"] { background: var(--lavado); color: var(--tinta); }
 body > main:not(.espacio) { display: block; max-width: 1240px; margin: 0 auto; padding: 26px clamp(16px, 3vw, 40px) 56px; }
@@ -367,9 +382,12 @@ body > main:not(.espacio) { display: block; max-width: 1240px; margin: 0 auto; p
   .portada { grid-template-columns: minmax(0, 1fr); }
   .portada-arte { grid-row: 1; max-width: 270px; justify-self: center; width: 100%; }
   .tarjeta-boletines { grid-template-columns: minmax(0, 1fr); }
-  .chivi-boletines { display: none; }
+  svg.chivi-boletines { display: none; }
 }
 @media (max-width: 560px) {
+  /* Probar, Pausar, Editar y Borrar en una sola fila, sin que «Borrar» quede suelto */
+  .alerta-acciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; margin-left: 0; }
+  .alerta-acciones .boton { padding-inline: .4rem; }
   .espacio { padding: 18px 14px 48px; }
   .seccion { gap: 22px; }
   .rejilla-stats { gap: 10px; }

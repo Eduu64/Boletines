@@ -106,24 +106,38 @@ ${caras[cara] ?? caras.feliz}${extras[prop] ?? ""}</g>`;
   /** Carrusel nativo: botones, puntos y flechas del teclado. */
   function carrusel(pista, puntos, anterior, siguiente) {
     const elementos = () => [...pista.children].filter((x) => !x.classList.contains("cargando"));
-    const paso = () => (elementos()[1]?.offsetLeft ?? 0) - (elementos()[0]?.offsetLeft ?? 0) || pista.clientWidth;
-    const actual = () => Math.round(pista.scrollLeft / paso());
-    const ir = (i) => {
+    // Paradas reales del scroll: si caben varias tarjetas, las últimas comparten la
+    // posición final. Hay un punto por parada, no por tarjeta, para que marque bien dónde estás.
+    const paradas = () => {
       const lista = elementos();
-      if (!lista.length) return;
-      i = Math.max(0, Math.min(lista.length - 1, i));
-      pista.scrollTo({ left: lista[i].offsetLeft - lista[0].offsetLeft, behavior: reducir.matches ? "auto" : "smooth" });
+      if (!lista.length) return [];
+      const max = Math.max(0, pista.scrollWidth - pista.clientWidth), base = lista[0].offsetLeft, out = [];
+      for (const el of lista) {
+        const x = Math.min(max, el.offsetLeft - base);
+        if (!out.length || x - out.at(-1) > 4) out.push(x);
+      }
+      if (max - out.at(-1) > 4) out.push(max);
+      return out;
+    };
+    const actual = () => {
+      const p = paradas(), x = pista.scrollLeft;
+      return p.reduce((m, v, i) => (Math.abs(v - x) < Math.abs(p[m] - x) ? i : m), 0);
+    };
+    const ir = (i) => {
+      const p = paradas();
+      if (!p.length) return;
+      pista.scrollTo({ left: p[Math.max(0, Math.min(p.length - 1, i))], behavior: reducir.matches ? "auto" : "smooth" });
     };
     const actualizar = () => {
-      const lista = elementos();
-      if (puntos.childElementCount !== lista.length) {
-        puntos.innerHTML = lista.map((_, i) => `<button type="button" aria-label="Ir a la ${i + 1} de ${lista.length}"></button>`).join("");
+      const p = paradas();
+      if (puntos.childElementCount !== p.length) {
+        puntos.innerHTML = p.map((_, i) => `<button type="button" aria-label="Ir a la posición ${i + 1} de ${p.length}"></button>`).join("");
       }
       const i = actual();
       [...puntos.children].forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
       anterior.disabled = pista.scrollLeft < 4;
       siguiente.disabled = pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - 4;
-      puntos.hidden = lista.length < 2 || pista.scrollWidth <= pista.clientWidth + 4;
+      puntos.hidden = p.length < 2;
     };
     anterior.addEventListener("click", () => ir(actual() - 1));
     siguiente.addEventListener("click", () => ir(actual() + 1));
