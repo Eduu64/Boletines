@@ -494,3 +494,6 @@ dialog{color:var(--tinta)}
 .casilla-linea input { width: auto; min-height: 0; flex: none; margin: 0; }
 @media (max-width: 559px) { .cuadricula-boletines { grid-template-columns: 1fr 1fr; } }
 a.boton { text-decoration: none; }
+
+/* v2.5.0: extracto del anuncio bajo el título */
+.resumen-anuncio { margin: 4px 0 0; line-height: 1.4; }

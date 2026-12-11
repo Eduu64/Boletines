@@ -4,6 +4,7 @@
 import { permitirSalida } from "./cortafuegos.mjs";
 import { detalleRed } from "./util.mjs";
 import { ETIQUETAS_AMBITO, ETIQUETAS_TIPO, fechaBonita } from "./normalizar.mjs";
+import { tematicaPorId, parsearTematicas } from "./clasificador.mjs";
 
 const API_DISCORD = "https://discord.com/api/v10";
 const COLOR_CONVOCATORIA = 0x10b981;
@@ -19,18 +20,25 @@ export function colorDe(tipo) {
 
 /** Construye el payload (mensaje con embeds) para una alerta y sus anuncios. */
 export function construirPayload(alertaNombre, items) {
-  const embeds = items.slice(0, MAX_EMBEDS).map((it) => ({
+  const embeds = items.slice(0, MAX_EMBEDS).map((it) => {
+    const temas = (Array.isArray(it.tematicas) ? it.tematicas : parsearTematicas(it.tematicas)).map((id) => tematicaPorId(id)?.nombre).filter(Boolean);
+    return {
     title: it.titulo.length > 256 ? `${it.titulo.slice(0, 253)}…` : it.titulo,
     url: it.urlHtml ?? it.urlPdf ?? undefined,
     color: colorDe(it.tipo),
+    // v2.5.0: el extracto del cuerpo dice la plaza real cuando el título no
+    // («…para proveer varias plazas»)
+    ...(it.resumen ? { description: it.resumen.length > 350 ? `${it.resumen.slice(0, 347)}…` : it.resumen } : {}),
     fields: [
       { name: "Organismo", value: it.departamento.slice(0, 200) || "—", inline: false },
       { name: "Tipo", value: ETIQUETAS_TIPO[it.tipo] ?? "Otro", inline: true },
       { name: "Ámbito", value: it.tipoAmbito ? (ETIQUETAS_AMBITO[it.tipoAmbito] ?? it.tipoAmbito) : "Sin clasificar", inline: true },
       { name: "Boletín", value: fechaBonita(it.fechaBOE), inline: true },
+      ...(temas.length ? [{ name: "Temática", value: temas.join(", ").slice(0, 200), inline: true }] : []),
     ],
-    footer: { text: `${it.identificador} • OpoAlerta` },
-  }));
+    footer: { text: `${it.identificador} • OpoAlerta${it.verificado === "llm" ? " • verificado por IA local" : ""}` },
+  };
+  });
 
   const contenido = `📢 **${alertaNombre}**: ${items.length} ${items.length === 1 ? "novedad" : "novedades"} en los boletines oficiales (empleo público)`;
   return {

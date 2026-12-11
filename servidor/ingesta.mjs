@@ -5,20 +5,22 @@
 
 import { obtenerFila, todas, ejecutar, nuevoId, fechaPublicacionIso, hoyIsoUtc, bd } from "./bd.mjs";
 import { consultarFuentes, normalizarFuentesActivas } from "./fuentes/index.mjs";
-import { obtenerAmbitoBOE, boeDirectoOk } from "./fuentes/boe.mjs";
-import { clasificarTipo, mapearAmbito, AMBITO_FIJO_POR_FUENTE } from "./normalizar.mjs";
-import { itemCoincide, boletinesDe } from "./matching.mjs";
+import { obtenerDetalleBOE, boeDirectoOk } from "./fuentes/boe.mjs";
+import { mapearAmbito, AMBITO_FIJO_POR_FUENTE, ambitoPorDepartamentoBOE } from "./normalizar.mjs";
+import { clasificarTipo, tematicasDe, serializarTematicas } from "./clasificador.mjs";
+import { itemCoincide, boletinesDe, tematicasDeAlerta } from "./matching.mjs";
+import { llmActivo, verificarLote, combinar } from "./llm.mjs";
 import { construirPayload, enviarBot, enviarWebhook, payloadPrueba } from "./discord.mjs";
 import { itemsDemo, ambitoDemo } from "./demo.mjs";
 
 const PAUSA_ENRIQUECER_MS = 350; // ritmo respetuoso con boe.es
-const MAX_ENRIQUECER = 120;
+const MAX_ENRIQUECER = 250;
 const MAX_EMBEDS = 10;
 // Presupuesto total del enriquecimiento: si boe.es no responde (cortafuegos,
 // caída) no se queda 80 minutos intentándolo: tras este tiempo sigue el resto
 // de la ingesta y los anuncios se guardan sin ámbito (se enriquecerán en una
 // ingesta futura si se repite la fecha).
-const PRESUPUESTO_ENRIQUECER_MS = 90_000;
+const PRESUPUESTO_ENRIQUECER_MS = 180_000;
 
 // Bloqueo en proceso para no solapar ingestas
 const g = globalThis;
@@ -54,8 +56,14 @@ export function obtenerAjustes() {
   return ajustes;
 }
 
-function destinoDe(alerta, ajustes) {
+/** Destino de los avisos de una alerta (v2.5.0: webhooks primero).
+ *   1) webhook propio de la alerta
+ *   2) webhook global (Ajustes o DISCORD_WEBHOOK_URL) — sin bot ni token
+ *   3) bot global + canal (modo heredado) */
+export function destinoDe(alerta, ajustes) {
   if (alerta.webhook && alerta.webhook.trim()) return { tipo: "webhook", webhook: alerta.webhook.trim() };
+  const global = (ajustes.webhookPorDefecto || process.env.DISCORD_WEBHOOK_URL || "").trim();
+  if (global) return { tipo: "webhook", webhook: global, global: true };
   const token = ajustes.discordBotToken || process.env.DISCORD_BOT_TOKEN || "";
   const canal = alerta.canalId || ajustes.canalPorDefecto || process.env.DISCORD_CANAL_ID || "";
   if (token && canal) return { tipo: "bot", token, canal };
@@ -74,37 +82,52 @@ async function enviarLotes(destino, alertaNombre, items) {
 
 /** Clasifica y guarda los items nuevos de una fuente. Los que ya estaban
  * (mismo identificador) se saltan sin fallar. */
-function guardarNuevos(fuente, fecha, items, ambitoPorId) {
+function guardarNuevos(fuente, fecha, items, ambitoPorId, resumenPorId) {
   const guardados = [];
   for (const it of items) {
     const identificador = fuente === "boe" ? it.identificador : `${fuente}:${it.identificador}`;
     const existe = obtenerFila(`SELECT 1 FROM Convocatoria WHERE identificador = ?`, identificador);
     if (existe) continue;
-    const tipo = clasificarTipo(it.titulo);
+    // v2.5.0: algunas fuentes (BOC, BOPV, BOPA, CIDO) devuelven el boletín
+    // más reciente o la fecha real de la ficha, que no siempre es la fecha
+    // pedida: antes se guardaba siempre la de la ingesta.
+    const fechaItem = /^\d{8}$/.test(String(it.fechaSumario ?? "")) && it.fechaSumario <= fecha ? it.fechaSumario : fecha;
+    const tipo = clasificarTipo(it.titulo, fuente);
+    const resumen = (resumenPorId.get(it.identificador) ?? it.resumen ?? null) || null;
+    const tematicas = tematicasDe({ titulo: it.titulo, departamento: it.organismo, resumen });
     // Ámbito: override explícito (demo) > enriquecimiento del BOE (por documento)
     // > ámbito conocido de la fuente (v2.3.22: DOGC/DOGV/BOCM… son autonómicos
     // por definición — antes se guardaban sin ámbito y pasaban filtros «estatal»)
     // > sin ámbito (BOE sin clasificar, EPSO): no excluye en ningún filtro.
-    const tipoAmbito = it.tipoAmbitoOverride ?? (ambitoPorId.get(it.identificador) ?? null) ?? AMBITO_FIJO_POR_FUENTE[fuente] ?? null;
+    // v2.5.0: para el BOE sin enriquecer, el departamento del sumario
+    // («ADMINISTRACIÓN LOCAL», «COMUNIDAD AUTÓNOMA DE…») ya dice el ámbito.
+    const tipoAmbito =
+      it.tipoAmbitoOverride ??
+      (ambitoPorId.get(it.identificador) ?? null) ??
+      AMBITO_FIJO_POR_FUENTE[fuente] ??
+      (fuente === "boe" || fuente === "demo" ? ambitoPorDepartamentoBOE(it.organismo) : null) ??
+      null;
     try {
       const id = nuevoId();
       ejecutar(
-        `INSERT INTO Convocatoria (id, identificador, titulo, departamento, epigrafe, fechaBOE, fechaPublicacion, urlPdf, urlHtml, tipo, ambito, enriquecido, fuente) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO Convocatoria (id, identificador, titulo, departamento, epigrafe, fechaBOE, fechaPublicacion, urlPdf, urlHtml, tipo, ambito, enriquecido, fuente, resumen, tematicas) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id,
         identificador,
         it.titulo,
         it.organismo,
         it.epigrafe ?? null,
-        fecha,
-        fechaPublicacionIso(fecha),
+        fechaItem,
+        fechaPublicacionIso(fechaItem),
         it.urlPdf ?? null,
         it.urlHtml ?? null,
         tipo,
         tipoAmbito,
         tipoAmbito ? 1 : 0,
-        fuente
+        fuente,
+        resumen,
+        serializarTematicas(tematicas)
       );
-      guardados.push({ ...it, tipo, tipoAmbito, fechaBOE: fecha, departamento: it.organismo, dbId: id, fuente });
+      guardados.push({ ...it, tipo, tipoAmbito, resumen, tematicas, fechaBOE: fechaItem, departamento: it.organismo, dbId: id, fuente });
     } catch (e) {
       // carrera con otra ingesta que acabó de guardarlo: no interrumpe el día
       if (String(e?.code ?? e?.message ?? "").includes("SQLITE_CONSTRAINT_UNIQUE")) continue;
@@ -203,6 +226,7 @@ export async function ejecutarIngesta(opts = {}) {
     //    nada); con red a medias se aborta pronto: 3 fallos seguidos o
     //    presupuesto agotado.
     const ambitoPorId = new Map();
+    const resumenPorId = new Map();
     if (ajustes.enriquecer) {
       const boe = resultados.find((r) => r.id === "boe" || r.id === "demo");
       if (boe && (modo === "demo" || boeDirectoOk())) {
@@ -214,8 +238,10 @@ export async function ejecutarIngesta(opts = {}) {
             resumen.mensaje = "Enriquecimiento del ámbito abortado (boe.es no responde); anuncios guardados sin ámbito";
             break;
           }
-          const ambito = modo === "demo" ? ambitoDemo(it.identificador) : await obtenerAmbitoBOE(it.identificador);
-          if (modo === "real" && !ambito) {
+          const detalle = modo === "demo" ? { ambito: ambitoDemo(it.identificador), resumen: null } : await obtenerDetalleBOE(it.identificador);
+          const ambito = detalle?.ambito ?? null;
+          if (detalle?.resumen) resumenPorId.set(it.identificador, detalle.resumen);
+          if (modo === "real" && !detalle) {
             fallosSeguidos++;
             if (fallosSeguidos >= 3) {
               resumen.mensaje = "Enriquecimiento del ámbito abortado (boe.es no responde); anuncios guardados sin ámbito";
@@ -224,7 +250,7 @@ export async function ejecutarIngesta(opts = {}) {
           } else {
             fallosSeguidos = 0;
           }
-          ambitoPorId.set(it.identificador, ambito ? mapearAmbito(ambito) : null);
+          if (ambito) ambitoPorId.set(it.identificador, mapearAmbito(ambito));
           if (modo === "real") await new Promise((r) => setTimeout(r, PAUSA_ENRIQUECER_MS));
         }
       }
@@ -235,11 +261,36 @@ export async function ejecutarIngesta(opts = {}) {
     const nuevosPorFuente = {};
     for (const r of resultados) {
       if (r.estado !== "ok") continue;
-      const guardados = guardarNuevos(r.id, fecha, r.items, ambitoPorId);
+      const guardados = guardarNuevos(r.id, fecha, r.items, ambitoPorId, resumenPorId);
       nuevos.push(...guardados);
       nuevosPorFuente[r.id] = guardados.length;
     }
     resumen.itemsNuevos = nuevos.length;
+
+    // 3b) Verificación opcional con un LLM local (LLM_URL). Lenta pero
+    //     ligera: de uno en uno, un hilo, y el modelo se descarga al acabar.
+    //     Si no responde, se quedan las reglas.
+    if (llmActivo() && nuevos.length > 0) {
+      const actualizar = (it, respuesta) => {
+        const r = combinar({ tipo: it.tipo, tematicas: it.tematicas }, respuesta);
+        const cambia = r.tipo !== it.tipo || serializarTematicas(r.tematicas) !== serializarTematicas(it.tematicas);
+        it.tipo = r.tipo;
+        it.tematicas = r.tematicas;
+        it.verificado = "llm";
+        try {
+          ejecutar(`UPDATE Convocatoria SET tipo = ?, tematicas = ?, verificado = 'llm' WHERE id = ?`, r.tipo, serializarTematicas(r.tematicas), it.dbId);
+        } catch {
+          /* best-effort */
+        }
+        return cambia;
+      };
+      // Primero lo que puede acabar en un aviso: convocatorias y dudosos.
+      const orden = { convocatoria: 0, otro: 1, oep: 2, provision: 3, resolucion: 4, lista: 5, correccion: 6 };
+      const cola = [...nuevos].sort((a, b) => (orden[a.tipo] ?? 9) - (orden[b.tipo] ?? 9));
+      const v = await verificarLote(cola, actualizar);
+      resumen.llm = v;
+      if (v.detalle) resumen.mensaje = [resumen.mensaje, v.detalle].filter(Boolean).join(" · ");
+    }
 
     // 4) Cruzar con alertas activas y notificar a Discord
     //    boletinesDe convierte el JSON de la columna a array UNA vez por alerta
@@ -248,6 +299,7 @@ export async function ejecutarIngesta(opts = {}) {
       ...a,
       soloConvocatorias: a.soloConvocatorias !== 0,
       boletines: boletinesDe(a),
+      tematicas: tematicasDeAlerta(a),
     }));
     let notificados = 0;
     let disparadas = 0;
@@ -257,7 +309,7 @@ export async function ejecutarIngesta(opts = {}) {
       if (coincidentes.length === 0) continue;
       disparadas++;
       const destino = destinoDe(a, ajustes);
-      const res = destino.tipo === "ninguno" ? { ok: false, detalle: "Sin destino Discord configurado (webhook de la alerta o bot global + canal)" } : await enviarLotes(destino, a.nombre, coincidentes);
+      const res = destino.tipo === "ninguno" ? { ok: false, detalle: "Sin destino Discord configurado (webhook de la alerta, webhook global o bot + canal)" } : await enviarLotes(destino, a.nombre, coincidentes);
       if (res.ok) notificados += coincidentes.length;
       for (const c of coincidentes) {
         if (res.ok) notificadosPorFuente[c.fuente] = (notificadosPorFuente[c.fuente] ?? 0) + 1;
@@ -301,9 +353,11 @@ export async function ejecutarIngesta(opts = {}) {
     if (purgados > 0 || logsPurgados > 0) {
       try {
         // Compacta el WAL para que el fichero -wal no crezca indefinidamente
-        bd.pragma("wal_checkpoint(TRUNCATE)");
+        // (node:sqlite no tiene .pragma(): antes esto lanzaba y nunca se
+        // compactaba; v2.5.0 lo hace con exec)
+        bd.exec("PRAGMA wal_checkpoint(TRUNCATE)");
         // VACUUM solo si la purga ha sido grande (reescribe la BD entera: no es gratis)
-        if (purgados > 500) bd.pragma("vacuum");
+        if (purgados > 500) bd.exec("VACUUM");
       } catch {
         /* compactación best-effort */
       }
@@ -383,7 +437,7 @@ export async function backfillDiario() {
 export async function probarDestino(alerta, nombre) {
   const ajustes = obtenerAjustes();
   const destino = destinoDe(alerta, ajustes);
-  if (destino.tipo === "ninguno") return { ok: false, detalle: "Sin destino: añade un webhook a esta alerta o configura el bot global + canal en Ajustes" };
-  const payload = payloadPrueba(destino.tipo === "webhook" ? "webhook de la alerta" : "bot de Discord");
+  if (destino.tipo === "ninguno") return { ok: false, detalle: "Sin destino: añade un webhook a esta alerta o un webhook global en Ajustes" };
+  const payload = payloadPrueba(destino.tipo === "webhook" ? (destino.global ? "webhook global" : "webhook de la alerta") : "bot de Discord");
   return destino.tipo === "webhook" ? enviarWebhook(destino.webhook, payload) : await enviarBot(destino.token, destino.canal, payload);
 }

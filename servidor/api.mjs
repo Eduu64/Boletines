@@ -20,14 +20,15 @@ import { fileURLToPath } from "node:url";
 import { bd, asegurarEsquema, obtenerFila, todas, ejecutar, nuevoId, hoyIsoUtc, normalizarBooleanos } from "./bd.mjs";
 import { ejecutarIngesta, fechaHoyMadrid, obtenerAjustes, probarDestino, ingestaEnCurso } from "./ingesta.mjs";
 import { estadoScheduler } from "./scheduler.mjs";
-import { enviarBot, payloadPrueba, validarWebhook } from "./discord.mjs";
+import { enviarBot, enviarWebhook, payloadPrueba, validarWebhook } from "./discord.mjs";
 import { FUENTES, IDS_FUENTES, verificarFuentes } from "./fuentes/index.mjs";
-import { TEMATICAS, tematicaPorId, itemEnTematica } from "./tematicas.mjs";
-import { itemCoincide, boletinesDe } from "./matching.mjs";
+import { TEMATICAS, tematicaPorId, IDS_TEMATICAS, parsearTematicas } from "./clasificador.mjs";
+import { itemCoincide, boletinesDe, tematicasDeAlerta } from "./matching.mjs";
+import { llmDescripcion } from "./llm.mjs";
 import { permitirEntrada, cortafuegosActivo, cortafuegosEntradaActivo } from "./cortafuegos.mjs";
 import { fechaBonita } from "./normalizar.mjs";
 
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 const RAIZ_PUBLICO = join(fileURLToPath(new URL(".", import.meta.url)), "..", "publico");
 const TAM_PAGINA = 20;
 const MAX_CUERPO = 256 * 1024;
@@ -278,12 +279,7 @@ async function apiEstado(res) {
     ingestaEnCurso: ingestaEnCurso(),
     logs,
     scheduler: estadoScheduler(),
-    ajustes: {
-      ...normalizarBooleanos(ajustes),
-      discordBotToken: ajustes.discordBotToken ? `••••${ajustes.discordBotToken.slice(-4)}` : null,
-      tieneToken: !!ajustes.discordBotToken,
-      fuentesActivas: normalizarFuentesActivas(ajustes.fuentesActivas),
-    },
+    ajustes: ajustesPublicos(ajustes),
     fuentes: FUENTES.map((f) => ({ id: f.id, nombre: f.nombre, ambito: f.ambito, licencia: f.licencia })),
     fuentesEstado,
     ram: { rssMB: Math.round((mem.rss / 1048576) * 10) / 10, heapMB: Math.round((mem.heapUsed / 1048576) * 10) / 10 },
@@ -347,8 +343,6 @@ function normalizarBusqueda(texto) {
 }
 
 bd.function("buscar_normalizado", { deterministic: true }, normalizarBusqueda);
-bd.function("coincide_tematica", { deterministic: true }, (titulo, departamento, id) =>
-  Number(itemEnTematica(titulo, departamento, tematicaPorId(id))));
 
 function fechaFiltro(valor) {
   if (!valor) return "";
@@ -388,13 +382,15 @@ function filtroConvocatorias(p) {
     params.push(valor);
   }
   if (q) {
-    condiciones.push("(instr(buscar_normalizado(titulo), ?) > 0 OR instr(buscar_normalizado(departamento), ?) > 0)");
+    condiciones.push("(instr(buscar_normalizado(titulo), ?) > 0 OR instr(buscar_normalizado(departamento), ?) > 0 OR instr(buscar_normalizado(coalesce(resumen, '')), ?) > 0)");
     const termino = normalizarBusqueda(q);
-    params.push(termino, termino);
+    params.push(termino, termino, termino);
   }
   if (tematica) {
-    condiciones.push("coincide_tematica(titulo, departamento, ?) = 1");
-    params.push(tematica.id);
+    // v2.5.0: temáticas precalculadas al guardar (columna «,tic,laboral,»):
+    // antes se recalculaban con una función JS por cada fila en cada búsqueda.
+    condiciones.push("tematicas LIKE ?");
+    params.push(`%,${tematica.id},%`);
   }
   const donde = condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "";
   return { donde, params, pagina, tematica };
@@ -408,9 +404,9 @@ async function apiConvocatorias(res, url) {
   const { donde, params, pagina, tematica } = filtro;
   const total = obtenerFila(`SELECT COUNT(*) AS n FROM Convocatoria ${donde}`, ...params).n;
   const items = todas(
-    `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ? OFFSET ?`,
+    `SELECT id, identificador, titulo, departamento, fechaBOE, tipo, ambito, urlPdf, urlHtml, enriquecido, fuente, resumen, tematicas, verificado FROM Convocatoria ${donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ? OFFSET ?`,
     ...params, TAM_PAGINA, (pagina - 1) * TAM_PAGINA
-  ).map(normalizarBooleanos);
+  ).map((f) => ({ ...normalizarBooleanos(f), tematicas: parsearTematicas(f.tematicas) }));
   json(res, 200, { total, pagina, paginas: Math.max(Math.ceil(total / TAM_PAGINA), 1), items,
     ...(tematica ? { tematica: tematica.id } : {}) });
 }
@@ -428,13 +424,13 @@ async function apiConvocatoriasCsv(res, url) {
   const filtro = filtroConvocatorias(url.searchParams);
   if (!filtro) return json(res, 400, { error: ERROR_FILTRO });
   const filas = todas(
-    `SELECT fechaBOE, fuente, tipo, ambito, departamento, titulo, urlHtml, urlPdf FROM Convocatoria ${filtro.donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ?`,
+    `SELECT fechaBOE, fuente, tipo, ambito, departamento, titulo, tematicas, resumen, urlHtml, urlPdf FROM Convocatoria ${filtro.donde} ORDER BY fechaBOE DESC, titulo ASC, id ASC LIMIT ?`,
     ...filtro.params, MAX_CSV
   );
-  const cabecera = ["fecha", "boletin", "tipo", "ambito", "organismo", "titulo", "enlace", "pdf"];
+  const cabecera = ["fecha", "boletin", "tipo", "ambito", "organismo", "titulo", "tematicas", "extracto", "enlace", "pdf"];
   const lineas = [cabecera.join(",")];
   for (const f of filas) {
-    lineas.push([fechaBonita(f.fechaBOE), f.fuente, f.tipo, f.ambito, f.departamento, f.titulo, f.urlHtml, f.urlPdf].map(celdaCsv).join(","));
+    lineas.push([fechaBonita(f.fechaBOE), f.fuente, f.tipo, f.ambito, f.departamento, f.titulo, parsearTematicas(f.tematicas).join(" "), f.resumen, f.urlHtml, f.urlPdf].map(celdaCsv).join(","));
   }
   res.writeHead(200, {
     "Content-Type": "text/csv; charset=utf-8",
@@ -483,12 +479,27 @@ function validarCuerpoAlerta(c) {
       else if (lista.length > 0) boletines = JSON.stringify(lista);
     }
   }
-  return { nombre, keywords, modoKeywords, organismo, ambito, soloConvocatorias, activa, webhook, canalId, boletines, errores };
+  let tematicas = null;
+  if (c.tematicas !== undefined && c.tematicas !== null) {
+    const r = validarTematicas(c.tematicas);
+    if (r.error) errores.push(r.error);
+    else tematicas = r.valor;
+  }
+  return { nombre, keywords, modoKeywords, organismo, ambito, soloConvocatorias, activa, webhook, canalId, boletines, tematicas, errores };
+}
+
+/** v2.5.0: temáticas de una alerta (lista de ids). [] → null (sin filtro). */
+function validarTematicas(v) {
+  if (!Array.isArray(v)) return { error: 'tematicas debe ser una lista de ids (p. ej. ["tic"])' };
+  const lista = [...new Set(v.map((x) => String(x).trim().toLowerCase()).filter(Boolean))];
+  const invalidas = lista.filter((x) => !IDS_TEMATICAS.includes(x));
+  if (invalidas.length > 0) return { error: `Temática desconocida: ${invalidas.join(", ")}` };
+  return { valor: lista.length ? JSON.stringify(lista) : null };
 }
 
 function alertaPublica(alerta) {
   const { webhook, ...datos } = normalizarBooleanos(alerta);
-  return { ...datos, tieneWebhook: Boolean(webhook), boletines: boletinesDe(datos) };
+  return { ...datos, tieneWebhook: Boolean(webhook), boletines: boletinesDe(datos), tematicas: tematicasDeAlerta(datos) };
 }
 
 async function apiAlertas(req, res) {
@@ -527,7 +538,7 @@ async function apiAlertas(req, res) {
   }
   const id = nuevoId();
   ejecutar(
-    `INSERT INTO Alerta (id, nombre, keywords, modoKeywords, organismo, ambito, soloConvocatorias, activa, webhook, canalId, boletines) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO Alerta (id, nombre, keywords, modoKeywords, organismo, ambito, soloConvocatorias, activa, webhook, canalId, boletines, tematicas) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     id,
     datos.nombre,
     datos.keywords,
@@ -538,7 +549,8 @@ async function apiAlertas(req, res) {
     datos.activa ? 1 : 0,
     datos.webhook,
     datos.canalId,
-    datos.boletines
+    datos.boletines,
+    datos.tematicas
   );
   const creada = normalizarBooleanos(obtenerFila(`SELECT * FROM Alerta WHERE id = ?`, id));
   json(res, 201, { alerta: alertaPublica(creada) });
@@ -614,6 +626,14 @@ async function apiAlertaId(req, res, url, id) {
       }
       datos.boletines = lista.length > 0 ? JSON.stringify(lista) : null;
     }
+    if (c.tematicas !== undefined) {
+      const r = validarTematicas(c.tematicas ?? []);
+      if (r.error) {
+        json(res, 400, { error: r.error });
+        return;
+      }
+      datos.tematicas = r.valor;
+    }
     const asignaciones = Object.keys(datos).map((k) => `${k} = ?`);
     if (asignaciones.length > 0) {
       ejecutar(`UPDATE Alerta SET ${asignaciones.join(", ")} WHERE id = ?`, ...Object.values(datos), id);
@@ -634,13 +654,13 @@ async function apiAlertaProbar(req, res, id) {
   const envio = await probarDestino(alerta, alerta.nombre);
   const desde = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC" }).format(new Date(Date.now() - 7 * 86400000)).replace(/-/g, "");
   const guardadas = todas(
-    `SELECT identificador, titulo, departamento, fechaBOE, tipo, ambito, fuente FROM Convocatoria WHERE fechaBOE >= ? ORDER BY fechaBOE DESC LIMIT 500`,
+    `SELECT identificador, titulo, departamento, fechaBOE, tipo, ambito, fuente, resumen, tematicas FROM Convocatoria WHERE fechaBOE >= ? ORDER BY fechaBOE DESC LIMIT 500`,
     desde
   );
   const coincidentes = guardadas.filter((g) =>
     itemCoincide(
-      { ...alerta, soloConvocatorias: alerta.soloConvocatorias !== 0, boletines: boletinesDe(alerta) },
-      { titulo: g.titulo, departamento: g.departamento, tipo: g.tipo, tipoAmbito: g.ambito ?? undefined, fuente: g.fuente }
+      { ...alerta, soloConvocatorias: alerta.soloConvocatorias !== 0, boletines: boletinesDe(alerta), tematicas: tematicasDeAlerta(alerta) },
+      { titulo: g.titulo, departamento: g.departamento, tipo: g.tipo, tipoAmbito: g.ambito ?? undefined, fuente: g.fuente, resumen: g.resumen, tematicas: g.tematicas ?? undefined }
     )
   );
   json(res, 200, {
@@ -659,10 +679,16 @@ async function apiDiscordProbar(req, res, metodo) {
     return;
   }
   const ajustes = obtenerAjustes();
+  // v2.5.0: si hay webhook global, se prueba ese (es el destino que se usa)
+  const webhookGlobal = (ajustes.webhookPorDefecto || process.env.DISCORD_WEBHOOK_URL || "").trim();
+  if (webhookGlobal) {
+    json(res, 200, await enviarWebhook(webhookGlobal, payloadPrueba("webhook global")));
+    return;
+  }
   const token = ajustes.discordBotToken || process.env.DISCORD_BOT_TOKEN || "";
   const canal = ajustes.canalPorDefecto || process.env.DISCORD_CANAL_ID || "";
   if (!token && !canal) {
-    json(res, 400, { error: "Sin bot configurado: pega el token del bot y el ID del canal por defecto en Ajustes generales y guarda" });
+    json(res, 400, { error: "Sin destino: pega la URL de un webhook de Discord en Ajustes generales y guarda (o configura un bot + canal)" });
     return;
   }
   if (!token) {
@@ -676,9 +702,20 @@ async function apiDiscordProbar(req, res, metodo) {
   json(res, 200, await enviarBot(token, canal, payloadPrueba("bot de Discord")));
 }
 
-function conFuentesActivas(a) {
-  return { ...normalizarBooleanos(a), discordBotToken: a.discordBotToken ? `••••${a.discordBotToken.slice(-4)}` : null, tieneToken: !!a.discordBotToken, fuentesActivas: normalizarFuentesActivas(a.fuentesActivas) };
+/** Ajustes para el panel: secretos enmascarados (token y webhook). */
+function ajustesPublicos(a) {
+  return {
+    ...normalizarBooleanos(a),
+    discordBotToken: a.discordBotToken ? `••••${a.discordBotToken.slice(-4)}` : null,
+    tieneToken: !!a.discordBotToken,
+    webhookPorDefecto: a.webhookPorDefecto ? `https://discord.com/api/webhooks/••••${a.webhookPorDefecto.slice(-4)}` : null,
+    tieneWebhook: !!a.webhookPorDefecto,
+    webhookEnv: !a.webhookPorDefecto && !!process.env.DISCORD_WEBHOOK_URL,
+    fuentesActivas: normalizarFuentesActivas(a.fuentesActivas),
+    llm: llmDescripcion(),
+  };
 }
+const conFuentesActivas = ajustesPublicos;
 
 async function apiAjustes(req, res) {
   if (req.method === "GET") {
@@ -717,6 +754,19 @@ async function apiAjustes(req, res) {
       return;
     }
     datos.canalPorDefecto = canal;
+  }
+  if (c.webhookPorDefecto !== undefined) {
+    const w = String(c.webhookPorDefecto ?? "").trim();
+    if (w.includes("••")) {
+      /* enmascarado sin cambios */
+    } else if (!w) {
+      datos.webhookPorDefecto = null;
+    } else if (w.length > 300 || !validarWebhook(w)) {
+      json(res, 400, { error: "El webhook debe tener el formato https://discord.com/api/webhooks/…" });
+      return;
+    } else {
+      datos.webhookPorDefecto = w;
+    }
   }
   if (c.discordBotToken !== undefined) {
     const token = String(c.discordBotToken).trim();

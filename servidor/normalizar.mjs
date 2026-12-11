@@ -17,34 +17,8 @@ export function fechaBonita(fechaBOE) {
   return `${fechaBOE.slice(6, 8)}/${fechaBOE.slice(4, 6)}/${fechaBOE.slice(0, 4)}`;
 }
 
-/** Clasifica un anuncio a partir de su título. */
-export function clasificarTipo(titulo) {
-  const t = normalizar(titulo);
-  if (t.startsWith("correccion de errores") || t.includes("correccion de errores de")) return "correccion";
-  if (
-    t.includes("relacion de aprobados") ||
-    t.includes("listas de admitidos y excluidos") ||
-    t.includes("lista de admitidos y excluidos") ||
-    t.includes("lista de aspirantes admitidos") ||
-    t.includes("aprobacion de las listas") ||
-    t.includes("notas de corte") ||
-    t.includes("publicacion de la relacion") ||
-    t.includes("relacion de aspirantes")
-  ) {
-    return "lista";
-  }
-  const marcaConvocatoria =
-    t.includes("convoca") ||
-    t.includes("pruebas selectivas") ||
-    t.includes("proceso selectivo") ||
-    t.includes("acceso libre") ||
-    t.includes("promocion interna") ||
-    t.includes("turno libre") ||
-    t.includes("ingreso por el sistema");
-  if (marcaConvocatoria) return "convocatoria";
-  if (t.startsWith("resolucion")) return "resolucion";
-  return "otro";
-}
+/** Clasificación del tipo de anuncio: vive en clasificador.mjs (v2.5.0). */
+export { clasificarTipo } from "./clasificador.mjs";
 
 /** Mapea el ámbito del XML del BOE a una categoría simple.
  * v2.3.22: reconocidos también los nombres propios de las comunidades
@@ -77,6 +51,19 @@ const COMUNIDADES_AUTONOMICAS = [
  * ámbito — con lo que pasaban cualquier filtro, incluso «estatal» (el usuario
  * veía DOGC/DOGV/BOCM en una alerta estatal). «boe» y «epso» quedan fuera:
  * el BOE usa el enriquecimiento y EPSO (UE) no tiene categoría. */
+/** Ámbito de un anuncio del BOE deducido de su departamento del sumario
+ * (v2.5.0): sirve cuando el enriquecimiento por documento no pudo hacerse.
+ * «ADMINISTRACIÓN LOCAL» → local, «COMUNIDAD AUTÓNOMA DE …» → autonómico,
+ * «MINISTERIO …» → estatal; el resto (universidades…) queda sin ámbito. */
+export function ambitoPorDepartamentoBOE(departamento) {
+  const d = normalizar(departamento ?? "");
+  if (!d) return null;
+  if (d.startsWith("administracion local")) return "local";
+  if (d.startsWith("comunidad autonoma") || d.startsWith("comunidad foral") || d.startsWith("ciudad autonoma") || d.startsWith("comunitat") || d.startsWith("comunidad de madrid")) return "autonomica";
+  if (d.startsWith("ministerio") || d.startsWith("cortes generales") || d.startsWith("consejo general del poder judicial") || d.startsWith("tribunal") || d.startsWith("banco de espana")) return "estatal";
+  return null;
+}
+
 export const AMBITO_FIJO_POR_FUENTE = {
   bocm: "autonomica", // Comunidad de Madrid
   boja: "autonomica", // Andalucía
@@ -99,6 +86,8 @@ export const ETIQUETAS_TIPO = {
   lista: "Listas / Aprobados",
   resolucion: "Resolución",
   correccion: "Corrección",
+  provision: "Provisión de puestos",
+  oep: "Oferta de empleo público",
   otro: "Otro",
 };
 

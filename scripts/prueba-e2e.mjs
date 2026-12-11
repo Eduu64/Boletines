@@ -43,7 +43,7 @@ async function main() {
   // pieza que falta; con canal pero sin token → «Falta el token»; luego se
   // restablece el canal a null para no alterar el resto de la batería.
   const sinBot = await json("/api/discord/probar", { method: "POST" });
-  ok("probar bot sin token ni canal → 400 explicativo", sinBot.status === 400 && /token/i.test(sinBot.data?.error ?? ""), sinBot.data?.error ?? "");
+  ok("probar Discord sin destino → 400 explicativo (pide webhook)", sinBot.status === 400 && /webhook/i.test(sinBot.data?.error ?? ""), sinBot.data?.error ?? "");
   await json("/api/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ canalPorDefecto: "1134567890123456789" }) });
   const sinToken = await json("/api/discord/probar", { method: "POST" });
   ok("probar bot con canal y sin token → «Falta el token»", sinToken.status === 400 && /Falta el token/i.test(sinToken.data?.error ?? ""), sinToken.data?.error ?? "");
@@ -53,7 +53,6 @@ async function main() {
   const secreto = await json("/api/discord/probar", { method: "POST" });
   ok("token sin puntos (¿Client Secret?) detectado sin llamar a Discord", secreto.status === 200 && secreto.data?.ok === false && /no parece un token de bot/i.test(secreto.data?.detalle ?? ""), secreto.data?.detalle ?? "");
   await json("/api/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ discordBotToken: null, canalPorDefecto: null }) });
-
   // 2) validación de webhook inválido → 400
   const mala = await json("/api/alertas", {
     method: "POST",
@@ -259,7 +258,7 @@ async function main() {
   ok("aviso PERSONAL LABORAL llegó a Discord (ADIF obra civil)", todoTexto.includes("Obra Civil"));
   const conEmbed = capturas.filter((c) => (c.body.embeds?.length ?? 0) > 0);
   ok("los avisos llevan embeds con formato", conEmbed.length >= 7, `con_embeds=${conEmbed.length}`);
-  const primer = conEmbed[0]?.body;
+  const primer = conEmbed.find((c) => !String(c.body.embeds[0]?.title ?? "").startsWith("✅ Prueba"))?.body;
   if (primer) {
     const e = primer.embeds[0];
     ok("embed tiene título/URL/BOE", !!(e.title && e.url && e.footer?.text?.includes("BOE") || e.footer?.text), `título="${(e.title || "").slice(0, 60)}…"`);
@@ -274,7 +273,7 @@ async function main() {
   ok("estado: 20 convocatorias guardadas", est.data?.stats?.totalConvocatorias === 20, `total=${est.data?.stats?.totalConvocatorias}`);
   ok("estado: notificaciones OK >= 9", (est.data?.stats?.notificacionesOk ?? 0) >= 9, `ok=${est.data?.stats?.notificacionesOk}`);
   ok("estado: 16 boletines en el registro de fuentes", (est.data?.fuentes ?? []).length === 16, `fuentes=${(est.data?.fuentes ?? []).length}`);
-  ok("estado: versión 2.4.0", est.data?.version === "2.4.0", `version=${est.data?.version}`);
+  ok("estado: versión 2.5.0", est.data?.version === "2.5.0", `version=${est.data?.version}`);
 }
 
 main().catch((e) => {

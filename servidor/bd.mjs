@@ -7,7 +7,8 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-import { AMBITO_FIJO_POR_FUENTE } from "./normalizar.mjs"; // backfill de ámbito (v2.3.22)
+import { AMBITO_FIJO_POR_FUENTE, ambitoPorDepartamentoBOE } from "./normalizar.mjs"; // backfill de ámbito (v2.3.22)
+import { clasificarTipo, tematicasDe, serializarTematicas, VERSION_CLASIFICADOR } from "./clasificador.mjs";
 
 const RUTA = (() => {
   const cruda = process.env.DATABASE_URL || "file:/app/data/opoalerta.db";
@@ -143,6 +144,57 @@ export function asegurarEsquema() {
   } catch {
     // si la tabla aún no existe (primer arranque) no pasa nada: el DDL de
     // arriba ya la creó y los INSERT llevarán su ámbito desde el principio.
+  }
+  // v2.5.0: resumen extraído del anuncio, temáticas calculadas al guardar
+  // («,tic,laboral,») y marca de verificación por LLM; temáticas por alerta;
+  // webhook global de Discord.
+  const conv = columnasDe("Convocatoria");
+  if (!conv.has("resumen")) bd.exec(`ALTER TABLE "Convocatoria" ADD COLUMN "resumen" TEXT`);
+  if (!conv.has("tematicas")) bd.exec(`ALTER TABLE "Convocatoria" ADD COLUMN "tematicas" TEXT`);
+  if (!conv.has("verificado")) bd.exec(`ALTER TABLE "Convocatoria" ADD COLUMN "verificado" TEXT`);
+  if (!columnasDe("Alerta").has("tematicas")) bd.exec(`ALTER TABLE "Alerta" ADD COLUMN "tematicas" TEXT`);
+  if (!columnasDe("Ajustes").has("webhookpordefecto")) bd.exec(`ALTER TABLE "Ajustes" ADD COLUMN "webhookPorDefecto" TEXT`);
+  migrarPlantillaTic();
+  reclasificarSiHaceFalta();
+}
+
+/** La plantilla «Informática · TIC» de versiones anteriores incluía
+ * «grupo A1, grupo A2» en modo «cualquiera»: cualquier convocatoria A1/A2
+ * (de lo que fuera) disparaba la alerta. Las alertas creadas con esa
+ * plantilla tal cual pasan a usar la temática «tic» (idempotente). */
+function migrarPlantillaTic() {
+  try {
+    const filas = bd.prepare(`SELECT id, keywords FROM "Alerta" WHERE "modoKeywords" = 'cualquiera' AND ("tematicas" IS NULL OR "tematicas" = '')`).all();
+    const upd = bd.prepare(`UPDATE "Alerta" SET "keywords" = '', "tematicas" = '["tic"]' WHERE id = ?`);
+    for (const f of filas) {
+      const k = String(f.keywords ?? "").toLowerCase();
+      if (/\bgrupo a1\b/.test(k) && /\bgrupo a2\b/.test(k) && /inform[aá]tic/.test(k) && /\btic\b/.test(k)) upd.run(f.id);
+    }
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** Recalcula tipo y temáticas de toda la base cuando cambian las reglas del
+ * clasificador (PRAGMA user_version guarda la versión aplicada). Respeta las
+ * filas verificadas por el LLM. Unos pocos miles de filas: < 1 s. */
+function reclasificarSiHaceFalta() {
+  const version = Number(bd.prepare("PRAGMA user_version").get()?.user_version ?? 0);
+  if (version >= VERSION_CLASIFICADOR) return;
+  const filas = bd.prepare(`SELECT id, titulo, departamento, resumen, fuente, ambito, verificado FROM "Convocatoria"`).all();
+  const upd = bd.prepare(`UPDATE "Convocatoria" SET "tipo" = ?, "tematicas" = ?, "ambito" = ? WHERE id = ?`);
+  bd.exec("BEGIN");
+  try {
+    for (const f of filas) {
+      if (f.verificado === "llm") continue;
+      const ambito = f.ambito ?? (f.fuente === "boe" ? ambitoPorDepartamentoBOE(f.departamento) : null);
+      upd.run(clasificarTipo(f.titulo, f.fuente), serializarTematicas(tematicasDe(f)), ambito, f.id);
+    }
+    bd.exec("COMMIT");
+    bd.exec(`PRAGMA user_version = ${VERSION_CLASIFICADOR}`);
+  } catch (e) {
+    bd.exec("ROLLBACK");
+    console.error(`[bd] reclasificación fallida: ${e instanceof Error ? e.message : e}`);
   }
 }
 

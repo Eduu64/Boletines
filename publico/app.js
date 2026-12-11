@@ -19,7 +19,21 @@ function fechaBonita(f) {
   return `${f.slice(6, 8)}/${f.slice(4, 6)}/${f.slice(0, 4)}`;
 }
 
-const ETIQUETAS_TIPO = { convocatoria: "Convocatoria", lista: "Listas / Aprobados", resolucion: "Resolución", correccion: "Corrección", otro: "Otro" };
+const ETIQUETAS_TIPO = { convocatoria: "Convocatoria", provision: "Provisión de puestos", oep: "Oferta de empleo público", lista: "Listas / Aprobados", resolucion: "Resolución", correccion: "Corrección", otro: "Otro" };
+// v2.5.0: temáticas (mismos ids que servidor/clasificador.mjs)
+const TEMATICAS_UI = [
+  ["tic", "Informática · TIC"],
+  ["laboral", "Personal laboral"],
+  ["sanidad", "Sanidad"],
+  ["educacion", "Educación · Docencia"],
+  ["defensa", "Defensa · Militares"],
+  ["ingenieria", "Ingeniería · Obra"],
+  ["administrativo", "Administración · Gestión"],
+  ["justicia", "Justicia"],
+  ["policia", "Policía · Seguridad"],
+  ["bomberos", "Bomberos · Emergencias"],
+];
+const nombreTematica = (id) => TEMATICAS_UI.find(([i]) => i === id)?.[1] ?? id;
 const ETIQUETAS_AMBITO = { estatal: "Estatal", autonomica: "Autonómico", provincial: "Provincial", local: "Local" };
 
 /** Clase de chip para un id de fuente según su ámbito (estado.fuentes). */
@@ -226,6 +240,13 @@ function pintarEstado() {
     ajustesInicializados = true;
     $("aj-fuente").value = estado.ajustes.fuente ?? "real";
     $("aj-canal").value = estado.ajustes.canalPorDefecto ?? "";
+    $("aj-webhook").value = "";
+    $("aj-webhook").placeholder = estado.ajustes.tieneWebhook
+      ? `configurado (${estado.ajustes.webhookPorDefecto}) — déjalo vacío para mantenerlo`
+      : estado.ajustes.webhookEnv ? "configurado por DISCORD_WEBHOOK_URL" : "https://discord.com/api/webhooks/…";
+    $("aj-llm").textContent = estado.ajustes.llm?.activo
+      ? `Verificación con IA local activa (modelo ${estado.ajustes.llm.modelo}, ${estado.ajustes.llm.hilos} hilo/s).`
+      : "Verificación con IA local desactivada (opcional: define LLM_URL). La clasificación por reglas funciona igual.";
     $("aj-purga").value = String(estado.ajustes.purgaDias ?? 180);
     $("aj-enr").checked = estado.ajustes.enriquecer !== false;
     $("aj-sinnov").checked = estado.ajustes.notificarSinNovedades === true;
@@ -338,10 +359,12 @@ function itemConvocatoria(c, conFuente) {
     <div class="meta">
       <span class="etiqueta fuente">${escapar(ETIQUETAS_TIPO[c.tipo] ?? c.tipo)}</span>
       ${ambito}
+      ${(c.tematicas ?? []).map((t) => `<span class="etiqueta neutra">${escapar(nombreTematica(t))}</span>`).join("")}
       ${chip}
       <span class="org">${c.departamento ? `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3 9 9-5 9 5M4 10h16M6 11v7m4-7v7m4-7v7m4-7v7M3 20h18"/></svg> ${escapar(c.departamento)}` : ""}</span>
       <span class="fecha">${fechaBonita(c.fechaBOE)}</span>
     </div>
+    ${c.resumen ? `<p class="ayuda resumen-anuncio">${escapar(c.resumen.length > 260 ? c.resumen.slice(0, 257) + "…" : c.resumen)}</p>` : ""}
   </li>`;
 }
 
@@ -558,6 +581,14 @@ function pintarBoletines(caja) {
 pintarBoletines("#a-boletines");
 pintarBoletines("#e-boletines");
 
+function pintarTematicas(caja) {
+  $(caja).innerHTML = TEMATICAS_UI.map(
+    ([id, nombre]) => `<label class="check-boletin"><input type="checkbox" value="${id}" /> ${nombre}</label>`
+  ).join("");
+}
+pintarTematicas("#a-tematicas");
+pintarTematicas("#e-tematicas");
+
 const boletinesMarcados = (caja) => [...$(caja).querySelectorAll("input:checked")].map((x) => x.value);
 function marcarBoletines(caja, lista) {
   const marcados = new Set(Array.isArray(lista) ? lista : []);
@@ -586,6 +617,7 @@ async function cargarAlertas() {
           ${a.organismo ? ` · ${escapar(a.organismo)}` : ""}
           · ámbito ${escapar(a.ambito)}
           · ${a.boletines?.length ? a.boletines.map((b) => escapar(nombreBoletin(b))).join(", ") : "todos los boletines"}
+          ${a.tematicas?.length ? ` · temática ${a.tematicas.map((t) => escapar(nombreTematica(t))).join(", ")}` : ""}
           ${a.soloConvocatorias ? " · solo convocatorias" : " · cualquier comunicación"}
           ${a.tieneWebhook ? " · webhook propio" : ""}
           ${a.canalId ? ` · canal ${escapar(a.canalId)}` : ""}
@@ -648,6 +680,7 @@ $("lista-alertas").addEventListener("click", async (ev) => {
     $("e-ambito").value = a.ambito;
     $("e-organismo").value = a.organismo ?? "";
     marcarBoletines("#e-boletines", a.boletines);
+    marcarBoletines("#e-tematicas", a.tematicas);
     $("e-solo").checked = a.soloConvocatorias !== false;
     $("e-webhook").value = "";
     $("e-webhook").placeholder = a.tieneWebhook ? "Webhook guardado" : "";
@@ -678,6 +711,7 @@ $("form-alerta").addEventListener("submit", async (ev) => {
     ambito: $("a-ambito").value,
     soloConvocatorias: $("a-solo").checked,
     boletines: boletinesMarcados("#a-boletines"),
+    tematicas: boletinesMarcados("#a-tematicas"),
     webhook: $("a-webhook").value || null,
     canalId: $("a-canal").value || null,
   };
@@ -687,6 +721,7 @@ $("form-alerta").addEventListener("submit", async (ev) => {
     ev.target.reset();
     $("a-solo").checked = true;
     marcarBoletines("#a-boletines", []);
+    marcarBoletines("#a-tematicas", []);
     await cargarAlertas();
     await recargarEstado();
   } catch (e) {
@@ -696,10 +731,12 @@ $("form-alerta").addEventListener("submit", async (ev) => {
 
 // Plantillas de alerta: rellenan el formulario con un clic (editables antes de crear).
 const PLANTILLAS_ALERTA = {
+  // v2.5.0: la plantilla TIC usa la temática en vez de una lista de palabras
+  // (la anterior incluía «grupo A1, grupo A2» y saltaba con cualquier A1/A2).
   tic: {
-    nombre: "Informática · TIC (grupos A1/A2)",
-    keywords:
-      "informática, informático, TIC, tecnologías de la información, sistemas y tecnologías de la información, técnico superior TIC, ciberseguridad, ciencia de datos, administración electrónica, ingeniero informático, ingeniería informática, grupo A1, grupo A2",
+    nombre: "Informática · TIC",
+    keywords: "",
+    tematicas: ["tic"],
   },
   laboral: {
     nombre: "Personal laboral (fijo y temporal)",
@@ -717,6 +754,7 @@ for (const boton of document.querySelectorAll("[data-plantilla]")) {
     $("a-nombre").value = plantilla.nombre;
     $("a-keywords").value = plantilla.keywords;
     $("a-modo").value = "cualquiera";
+    marcarBoletines("#a-tematicas", plantilla.tematicas ?? []);
     $("a-nombre").focus();
   });
 }
@@ -732,6 +770,7 @@ $("e-guardar").addEventListener("click", async (ev) => {
     organismo: $("e-organismo").value || null,
     soloConvocatorias: $("e-solo").checked,
     boletines: boletinesMarcados("#e-boletines"),
+    tematicas: boletinesMarcados("#e-tematicas"),
     webhook: $("e-quitar-webhook").checked ? null : ($("e-webhook").value.trim() || undefined),
     canalId: $("e-canal").value || null,
   };
@@ -765,8 +804,12 @@ $("boton-guardar-ajustes").addEventListener("click", async () => {
       canalPorDefecto: $("aj-canal").value || null,
     };
     if ($("aj-token").value.trim()) cuerpo.discordBotToken = $("aj-token").value.trim();
+    if ($("aj-webhook").value.trim()) cuerpo.webhookPorDefecto = $("aj-webhook").value.trim();
+    if ($("aj-quitar-webhook").checked) cuerpo.webhookPorDefecto = null;
     await api("/api/ajustes", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
     $("aj-token").value = "";
+    $("aj-webhook").value = "";
+    $("aj-quitar-webhook").checked = false;
     aviso("Ajustes guardados", "Se aplicarán en la próxima ingesta");
     ajustesInicializados = false;
     await recargarEstado();
@@ -787,12 +830,12 @@ $("boton-probar-bot").addEventListener("click", async () => {
   try {
     const datos = await api("/api/discord/probar", { method: "POST" });
     if (datos.ok) aviso("Prueba enviada a Discord", `${datos.detalle} — mira el canal por defecto`);
-    else aviso("El bot no pudo enviar", datos.detalle, true);
+    else aviso("Discord no aceptó el mensaje", datos.detalle, true);
   } catch (e) {
-    aviso("No se pudo probar el bot", e.message, true);
+    aviso("No se pudo probar Discord", e.message, true);
   } finally {
     boton.disabled = false;
-    etiqueta.textContent = "Probar bot";
+    etiqueta.textContent = "Probar Discord";
   }
 });
 

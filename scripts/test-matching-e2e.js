@@ -1,20 +1,14 @@
 /* Prueba E2E del matching: títulos reales simulados contra las 5 alertas semilla (incluida PERSONAL LABORAL y la TIC/A1-A2) */
 
-// Replicamos la lógica de matching.ts (misma normalización) para probar offline
-const norm = (t) => (t ?? '')
-  .toLowerCase()
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace(/[^a-z0-9ñ\s]/gi, '')
-  .replace(/\s+/g, ' ')
-  .trim();
+// v2.5.0: usa el motor REAL (servidor/matching.mjs), no una réplica.
+const { itemCoincide } = await import('../servidor/matching.mjs');
 
 const alertas = [
   { nombre: 'Defensa · Centros docentes militares (Cuerpos de Ingenieros)', kws: ['centros docentes militares', 'Cuerpos de Ingenieros', '452/38202/2026', '45238202', 'ingreso directo y promoción'] },
   { nombre: 'Armada · Ingenieros Técnicos de Arsenales', kws: ['Arsenales de la Armada', 'Ingenieros Técnicos de Arsenales', 'Cuerpo de Ingenieros Técnicos de Arsenales', 'Cuerpo Ingenieros Técnicos de Arsenales de la Armada'] },
   { nombre: 'Ayuntamiento de Madrid · Técnico/a Superior TIC', kws: ['Tecnologías de la Información y la Comunicación', 'Superior TIC', 'Técnico/a Superior TIC', 'Ayuntamiento de Madrid'] },
   { nombre: 'Empleo público · Personal laboral e Ingeniería de obra', kws: ['personal laboral', 'ingeniero de obras', 'ingeniero de obra', 'ingeniero técnico de obras públicas', 'ingeniero técnico de obras públicas e instalaciones', 'ingeniería de obra', 'obra civil', 'ingeniero de caminos'] },
-  { nombre: 'Informática · TIC · Grupos A1/A2', kws: ['informática', 'informático', 'TIC', 'tecnologías de la información', 'sistemas y tecnologías de la información', 'técnico superior TIC', 'ciberseguridad', 'ciencia de datos', 'administración electrónica', 'ingeniero informático', 'ingeniería informática', 'grupo A1', 'grupo A2'] },
+  { nombre: 'Informática · TIC (temática)', kws: [], tematicas: ['tic'] },
 ];
 
 // Los 3 títulos reales tal como aparecerían en el BOE/BOCM
@@ -60,29 +54,36 @@ const titulos = [
     texto: 'Bases para la selección de personal funcionario de carrera, escala técnica, plaza de Técnico/a Superior TIC (Grupo A2) del Ayuntamiento de Getafe',
   },
   {
+    etiqueta: 'BOE · Política y prácticas (A1) — «tic» NO es «política» ni «prácticas»',
+    espera: 'ninguna',
+    texto: 'Resolución de 3 de noviembre de 2026, de la Universidad de Granada, por la que se convoca proceso selectivo para ingreso en la Escala de Técnicos de Ciencias Políticas, grupo A1, con prácticas en estadística',
+  },
+  {
     etiqueta: 'BOE · Corrección de errores (actividad administrativa, C1) — NO debe coincidir con ninguna alerta',
     espera: 'ninguna',
     texto: 'Corrección de errores de la Resolución de 15 de octubre de 2026, de la Universidad de Alicante, por la que se convoca concurso de méritos para la provisión de puestos de trabajo de Actividad Administrativa (Subgrupo C1)',
   },
 ];
 
+const { clasificarTipo } = await import('../servidor/clasificador.mjs');
 let fallos = 0;
 for (const t of titulos) {
-  const texto = norm(t.texto);
+  const texto = t.texto;
+  const fuente = t.etiqueta.startsWith('EPSO') ? 'epso' : 'boe';
+  const item = { titulo: t.texto, departamento: '', tipo: clasificarTipo(t.texto, fuente), fuente };
   const coincidencias = [];
   for (const a of alertas) {
-    for (const k of a.kws) {
-      if (texto.includes(norm(k))) { coincidencias.push(`${a.nombre} ← «${k}»`); break; }
-    }
+    const alerta = { keywords: a.kws.join(', '), modoKeywords: 'cualquiera', soloConvocatorias: true, ambito: 'todos', tematicas: a.tematicas ?? [] };
+    if (itemCoincide(alerta, item)) coincidencias.push(a.nombre);
   }
   if (t.espera === 'ninguna') {
     if (coincidencias.length > 0) fallos++;
   } else if (coincidencias.length === 0) fallos++;
   console.log(`\n▶ ${t.etiqueta}`);
-  console.log('  Normalizado:', texto.slice(0, 90) + '…');
+  console.log('  Título:', texto.slice(0, 90) + '…', `[${item.tipo}]`);
   coincidencias.forEach(c => console.log('  ✓ MATCH:', c));
   if (t.espera === 'ninguna') console.log(coincidencias.length === 0 ? '  ✓ SIN MATCH (correcto)' : '  ✗ ¡COINCIDIÓ Y NO DEBÍA!');
   else if (coincidencias.length === 0) console.log('  ✗ SIN MATCH');
 }
-console.log(fallos === 0 ? '\n== RESULTADO: los 11 títulos coinciden (o no, según lo esperado) ✓' : `\n== RESULTADO: ${fallos} título(s) mal evaluado(s) ✗`);
+console.log(fallos === 0 ? '\n== RESULTADO: los 12 títulos coinciden (o no, según lo esperado) ✓' : `\n== RESULTADO: ${fallos} título(s) mal evaluado(s) ✗`);
 process.exit(fallos === 0 ? 0 : 1);

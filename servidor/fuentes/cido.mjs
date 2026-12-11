@@ -50,6 +50,18 @@ async function obtener(fecha) {
   return montarPaginas([...porFecha, ...porId], fecha);
 }
 
+function resumenFicha(r) {
+  const partes = [
+    r.tipusPersonal && `Personal: ${r.tipusPersonal}`,
+    r.grupTitulacio && `Grupo: ${r.grupTitulacio}`,
+    r.titulacioRequerida && `Titulación: ${r.titulacioRequerida}`,
+    r.sistemaSeleccio && `Sistema: ${r.sistemaSeleccio}`,
+    r.numPlaces && `Plazas: ${r.numPlaces}`,
+    r.dataFinalitzacio && `Fin de plazo: ${String(r.dataFinalitzacio).slice(0, 10)}`,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ").slice(0, 900) : null;
+}
+
 /** Parseo de las páginas de la API a items (testeable con fixture, sin red). */
 export function montarPaginas(bruto, fecha) {
 
@@ -92,6 +104,10 @@ export function montarPaginas(bruto, fecha) {
       urlPdf: null,
       urlHtml: r.urlCido || `https://cido.diba.cat/oposicions/${r.id}`,
       tipoAmbitoOverride: AMBITOS[r.idAmbit] ?? "otro",
+      // v2.5.0: la ficha trae datos que el título no dice (titulación
+      // requerida, tipo de personal, plazo…): sirven para clasificar la
+      // temática y se enseñan en el aviso de Discord.
+      resumen: resumenFicha(r),
       fechaSumario: fechaAaaaMmdd(fechaPublicacion),
     });
   }
