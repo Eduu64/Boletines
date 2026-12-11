@@ -419,3 +419,22 @@ body > main:not(.espacio) { display: block; max-width: 1240px; margin: 0 auto; p
 @keyframes cambia { from { opacity: 0; transform: translateX(16px); } }
 header .logo { padding: 10px 0; }
 header .logo-chivi { width: 36px; height: 36px; border-radius: 9px; }
+
+/* ── Pantallas grandes ──────────────────────────────────────────────────────
+   El contenido se centra en su columna y crece con la ventana, en vez de
+   quedarse en 1240 px pegado a la barra lateral. Los carruseles reparten el
+   ancho entre las tarjetas que caben. */
+.espacio { margin-inline: auto; }
+.bloque { container-type: inline-size; }
+@container (min-width: 70rem) { .pista { grid-auto-columns: calc((100% - 4 * 14px) / 5); } }
+@container (min-width: 96rem) { .pista { grid-auto-columns: calc((100% - 5 * 16px) / 6); gap: 16px; } }
+@container (min-width: 118rem) { .pista { grid-auto-columns: calc((100% - 6 * 16px) / 7); } }
+@media (min-width: 1600px) {
+  .espacio { max-width: 1640px; padding-inline: 48px; }
+}
+@media (min-width: 2200px) {
+  .app { grid-template-columns: 270px minmax(0, 1fr); }
+  .espacio { max-width: 2040px; padding: 36px 64px 72px; }
+  .portada-arte .chivi { max-width: 440px; }
+  .rejilla-fuentes-amplia { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
