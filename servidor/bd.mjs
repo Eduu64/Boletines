@@ -8,7 +8,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
 import { AMBITO_FIJO_POR_FUENTE, ambitoPorDepartamentoBOE } from "./normalizar.mjs"; // backfill de ámbito (v2.3.22)
-import { clasificarTipo, tematicasDe, serializarTematicas, VERSION_CLASIFICADOR } from "./clasificador.mjs";
+import { clasificarTipo, tematicasDe, serializarTematicas, parsearTematicas, VERSION_CLASIFICADOR } from "./clasificador.mjs";
 
 const RUTA = (() => {
   const cruda = process.env.DATABASE_URL || "file:/app/data/opoalerta.db";
@@ -181,12 +181,20 @@ function migrarPlantillaTic() {
 function reclasificarSiHaceFalta() {
   const version = Number(bd.prepare("PRAGMA user_version").get()?.user_version ?? 0);
   if (version >= VERSION_CLASIFICADOR) return;
-  const filas = bd.prepare(`SELECT id, titulo, departamento, resumen, fuente, ambito, verificado FROM "Convocatoria"`).all();
+  const filas = bd.prepare(`SELECT id, titulo, departamento, resumen, fuente, ambito, verificado, tematicas FROM "Convocatoria"`).all();
   const upd = bd.prepare(`UPDATE "Convocatoria" SET "tipo" = ?, "tematicas" = ?, "ambito" = ? WHERE id = ?`);
   bd.exec("BEGIN");
   try {
+    const updTemas = bd.prepare(`UPDATE "Convocatoria" SET "tematicas" = ? WHERE id = ?`);
     for (const f of filas) {
-      if (f.verificado === "llm") continue;
+      if (f.verificado === "llm") {
+        // v2.6.0: el LLM ya no puede quitar «tic»; a las filas verificadas
+        // se les devuelve si las reglas nuevas lo encuentran.
+        const reglas = tematicasDe(f);
+        const guardadas = parsearTematicas(f.tematicas);
+        if (reglas.includes("tic") && !guardadas.includes("tic")) updTemas.run(serializarTematicas(["tic", ...guardadas]), f.id);
+        continue;
+      }
       const ambito = f.ambito ?? (f.fuente === "boe" ? ambitoPorDepartamentoBOE(f.departamento) : null);
       upd.run(clasificarTipo(f.titulo, f.fuente), serializarTematicas(tematicasDe(f)), ambito, f.id);
     }

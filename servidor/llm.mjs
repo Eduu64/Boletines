@@ -48,25 +48,32 @@ export function llmDescripcion() {
 
 const SISTEMA = `Eres un clasificador de anuncios de empleo público de boletines oficiales españoles.
 Responde SOLO con JSON. Decide:
-1) "tipo": uno de
- - "convocatoria": abre un proceso selectivo nuevo al que se puede presentar gente (oposición, concurso-oposición, bolsa de trabajo, bases de selección, plazas).
- - "provision": provisión de puestos entre personal que ya es funcionario (libre designación, concurso de traslados, concurso de méritos, comisión de servicios).
+1) "informatica_teleco": true si la plaza puede ser para alguien de informática, telecomunicaciones o TIC. Es true, por ejemplo, en:
+ - Cuerpos y escalas TIC: Técnicos Auxiliares de Informática, Gestión de Sistemas e Informática, Sistemas y Tecnologías de la Información, Escala de Informática, opción Informática, Ingeniería Técnica en Informática.
+ - Puestos: analista, programador, operador de ordenador, administrador de sistemas o de redes, técnico de sistemas, soporte informático, desarrollo web o de software, datos, ciberseguridad o ciberdefensa.
+ - Telecomunicaciones: ingeniero o ingeniero técnico de telecomunicación, telemática, radiocomunicaciones, electrónica y telecomunicaciones, redes y comunicaciones.
+ - Ingeniero/a, Ingeniero/a Técnico/a o Ingeniero/a Superior SIN especialidad: true (puede ser informática o teleco).
+ Es false si la especialidad es claramente otra: caminos, industrial, agrónomo, montes, forestal, minas, obras públicas, aeronáutico, arquitecto.
+ Ante la duda, true: es peor perder una plaza de informática que avisar de más.
+2) "tipo": uno de
+ - "convocatoria": abre un proceso selectivo nuevo al que se puede presentar gente (oposición, concurso-oposición, bolsa de trabajo, bases de selección, plazas). «Bases de la convocatoria», «se convoca», «plaza de…» son convocatoria.
+ - "provision": SOLO libre designación, concurso de traslados, concurso de méritos o comisión de servicios entre funcionarios.
  - "lista": listas de admitidos/excluidos, aprobados, notas, fechas o sedes de examen.
  - "resolucion": nombramientos, tribunales, adjudicaciones, plazas desiertas, modificaciones, contrataciones de una persona concreta.
  - "correccion": corrección de errores.
  - "oep": aprobación de la oferta de empleo público anual.
  - "otro": nada de lo anterior.
-2) "tematicas": lista (puede estar vacía) con las áreas PROFESIONALES de la plaza, NO del organismo que la convoca. Un administrativo del Ministerio de Sanidad NO es "sanidad". Valores posibles:
-${TEMATICAS.map((t) => ` - "${t.id}": ${t.nombre}`).join("\n")}
-Usa "tic" solo si el puesto es de informática, sistemas, redes, telecomunicaciones, datos, ciberseguridad o desarrollo de software.`;
+3) "tematicas": como mucho 3 áreas PROFESIONALES de la plaza, NO del organismo que la convoca (un administrativo del Ministerio de Sanidad NO es "sanidad"). Lista vacía si no está claro. Valores:
+${TEMATICAS.map((t) => ` - "${t.id}": ${t.nombre}`).join("\n")}`;
 
 const ESQUEMA = {
   type: "object",
   properties: {
+    informatica_teleco: { type: "boolean" },
     tipo: { type: "string", enum: TIPOS },
-    tematicas: { type: "array", items: { type: "string", enum: IDS_TEMATICAS } },
+    tematicas: { type: "array", items: { type: "string", enum: IDS_TEMATICAS }, maxItems: 3 },
   },
-  required: ["tipo", "tematicas"],
+  required: ["informatica_teleco", "tipo", "tematicas"],
 };
 
 /** Valida la respuesta del modelo. null si no es utilizable. */
@@ -78,26 +85,41 @@ export function interpretarRespuesta(texto) {
     return null;
   }
   if (!datos || !TIPOS.includes(datos.tipo) || !Array.isArray(datos.tematicas)) return null;
-  return { tipo: datos.tipo, tematicas: [...new Set(datos.tematicas.filter((x) => IDS_TEMATICAS.includes(x)))] };
+  let tematicas = [...new Set(datos.tematicas.filter((x) => IDS_TEMATICAS.includes(x)))];
+  // Un modelo pequeño a veces «marca todo»: más de 3 áreas no es una
+  // clasificación, es ruido; se ignoran (el «tic» va por su propio campo).
+  if (tematicas.length > 3) tematicas = [];
+  if (datos.informatica_teleco === true && !tematicas.includes("tic")) tematicas.unshift("tic");
+  return { tipo: datos.tipo, tematicas };
 }
 
 /** Combina reglas y LLM (el LLM VERIFICA, no manda a ciegas: un modelo
  * pequeño se equivoca, y las reglas aciertan casi siempre cuando el título es
  * explícito).
+ *  · «tic» (v2.6.0): el LLM nunca lo quita, y lo añade cuando las reglas no
+ *    saben qué plaza es (ninguna temática). Eduardo prefiere un aviso de más
+ *    a perder una plaza de informática o teleco.
  *  · tipo: si las reglas dicen «otro», decide el LLM; si las reglas dicen
  *    «convocatoria» y el LLM dice que es lista/resolución/corrección/provisión,
- *    gana el LLM (veta falsas convocatorias); en el resto, las reglas.
- *  · temáticas: si las reglas no encontraron ninguna, las del LLM; si
+ *    gana el LLM (veta falsas convocatorias), SALVO en los anuncios TIC: ahí
+ *    el veto del modelo pequeño se equivocaba casi siempre («Bases de la
+ *    convocatoria…» → «provision») y se perdían avisos; en el resto, las reglas.
+ *  · resto de temáticas: si las reglas no encontraron ninguna, las del LLM; si
  *    coinciden en alguna, la intersección (quita falsos positivos); si no
  *    coinciden en nada, las reglas. */
 export function combinar(reglas, llm) {
+  const r = reglas.tematicas ?? [];
+  const l = llm.tematicas ?? [];
+  // El «sí» del LLM solo cuenta si las reglas no reconocieron la plaza (sin
+  // ninguna temática): con 0.5b, «Auxiliar Administrativo» o «Gestión
+  // Económica» salían a veces como TIC.
+  const tic = r.includes("tic") || (r.length === 0 && l.includes("tic"));
   let tipo = reglas.tipo;
   if (reglas.tipo === "otro") tipo = llm.tipo;
-  else if (reglas.tipo === "convocatoria" && ["lista", "resolucion", "correccion", "provision"].includes(llm.tipo)) tipo = llm.tipo;
-  const r = reglas.tematicas ?? [];
-  const comunes = r.filter((t) => llm.tematicas.includes(t));
-  const tematicas = r.length === 0 ? llm.tematicas : comunes.length > 0 ? comunes : r;
-  return { tipo, tematicas };
+  else if (!tic && reglas.tipo === "convocatoria" && ["lista", "resolucion", "correccion", "provision"].includes(llm.tipo)) tipo = llm.tipo;
+  const comunes = r.filter((t) => l.includes(t));
+  const base = (r.length === 0 ? l : comunes.length > 0 ? comunes : r).filter((t) => t !== "tic");
+  return { tipo, tematicas: tic ? ["tic", ...base] : base };
 }
 
 /** Pide al modelo la clasificación de un anuncio. null si falla. */
@@ -123,7 +145,7 @@ export async function clasificarConLlm(item, cfg = config()) {
         stream: false,
         format: ESQUEMA,
         keep_alive: cfg.keepAlive,
-        options: { temperature: 0, num_thread: cfg.hilos, num_ctx: 1536, num_predict: 60 },
+        options: { temperature: 0, num_thread: cfg.hilos, num_ctx: 1536, num_predict: 100 },
         messages: [
           { role: "system", content: SISTEMA },
           { role: "user", content: usuario },

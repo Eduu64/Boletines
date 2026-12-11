@@ -4,7 +4,7 @@
 import { permitirSalida } from "./cortafuegos.mjs";
 import { detalleRed } from "./util.mjs";
 import { ETIQUETAS_AMBITO, ETIQUETAS_TIPO, fechaBonita } from "./normalizar.mjs";
-import { tematicaPorId, parsearTematicas } from "./clasificador.mjs";
+import { tematicaPorId, parsearTematicas, ticDudoso } from "./clasificador.mjs";
 
 const API_DISCORD = "https://discord.com/api/v10";
 const COLOR_CONVOCATORIA = 0x10b981;
@@ -21,7 +21,12 @@ export function colorDe(tipo) {
 /** Construye el payload (mensaje con embeds) para una alerta y sus anuncios. */
 export function construirPayload(alertaNombre, items) {
   const embeds = items.slice(0, MAX_EMBEDS).map((it) => {
-    const temas = (Array.isArray(it.tematicas) ? it.tematicas : parsearTematicas(it.tematicas)).map((id) => tematicaPorId(id)?.nombre).filter(Boolean);
+    // v2.6.0: si el «tic» sale solo de «ingeniero/a» sin especialidad, se
+    // dice que es posible, para que se vea por qué ha llegado el aviso.
+    const dudoso = ticDudoso({ titulo: it.titulo, resumen: it.resumen });
+    const temas = (Array.isArray(it.tematicas) ? it.tematicas : parsearTematicas(it.tematicas))
+      .map((id) => (id === "tic" && dudoso ? "Informática · TIC (posible: ingeniería sin especialidad)" : tematicaPorId(id)?.nombre))
+      .filter(Boolean);
     return {
     title: it.titulo.length > 256 ? `${it.titulo.slice(0, 253)}…` : it.titulo,
     url: it.urlHtml ?? it.urlPdf ?? undefined,

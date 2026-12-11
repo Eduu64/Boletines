@@ -25,6 +25,10 @@
 export function normalizar(texto) {
   return String(texto ?? "")
     .toLowerCase()
+    // v2.6.0: el doble género no parte los términos: «Operador/a de
+    // Ordenador» → «operador de ordenador», «Ingeniero/a Técnico/a» →
+    // «ingeniero tecnico», «mitjà/ana» → «mitjà», «Técnico(a)» → «técnico».
+    .replace(/\/(?:a|as|o|os|ra|ras|ora|oras|na|ana|anes)(?![\p{L}\p{N}])|\((?:a|as|o|os)\)/gu, "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9\s]/g, " ")
@@ -106,7 +110,7 @@ const RE_CONVOCATORIA = new RegExp(
   [
     "se convoca", "convoca[n ]", "convocan", "convoca$", "convocatoria (?:para|de|del|publica|proceso|unificada|extraordinaria)", "convocatoria", "bases (?:especificas |generales |reguladoras )?(?:de la convocatoria|que han de regir|para (?:la )?(?:seleccion|provision|cobertura))",
     "aproba(?:n|cion de) (?:las )?bases", "pruebas selectivas", "proves selectives", "probas selectivas", "procesos? selectiv", "proces selectiu", "procedimientos? selectiv", "proceso de seleccion", "procediment de seleccio",
-    "bolsa (?:de trabajo|de empleo)", "borsa de treball", "bolsa de traballo", "concurso oposicion", "oposicion libre", "turno libre", "acceso libre", "promocion interna", "ingreso (?:por el sistema|en (?:el|la) (?:cuerpo|escala))",
+    "bolsa (?:de trabajo|de empleo)", "(?:una|la|nueva) bolsa d", "bases para (?:una|la|el|cubrir|la creacion)", "borsa de treball", "bolsa de traballo", "concurso oposicion", "oposicion libre", "turno libre", "acceso libre", "promocion interna", "ingreso (?:por el sistema|en (?:el|la) (?:cuerpo|escala))",
     "concurso (?:de acceso|publico)", "plazas? (?:de|vacantes)", "places? de", "praza", "contratacion (?:temporal|laboral)", "oferta publica de (?:una|\\d+|diferentes|varias) plaza",
   ].join("|")
 );
@@ -147,11 +151,24 @@ export const TEMATICAS = [
       "operaciones en redes", "administrador de redes", "administracion de redes", "redes y sistemas", "redes informaticas", "tecnico de sistemas", "tecnica de sistemas", "tecnico de redes",
       "telecomunicacion", "telecomunicacio", "telecomunicacions", "teleco",
       "transformacion digital", "administracion electronica", "administracion digital", "administracio digital", "digitalizacion", "microinformatic", "devops", "cloud",
+      // v2.6.0: cuerpos, escalas y puestos de informática y teleco que antes
+      // se perdían (o salían solo como «Ingeniería»)
+      "gestion de sistemas", "sistemas e informatica", "sistemas y comunicaciones", "redes y comunicaciones", "sistemas y tecnologia", "infraestructuras tecnologicas", "tecnologia informatica",
+      "tecnologias de informacion", "proceso de datos", "procesos de datos", "tratamiento de la informacion",
+      "analista", "analistes", "administrador de sistemas", "administradora de sistemas", "administradores de sistemas", "administrador de bases de datos", "administrador de sistemes",
+      "operador de ordenador", "operadores de ordenador", "operador de sistemas", "operador de consola", "operador informatic",
+      "ingeniero de sistemas", "ingeniera de sistemas", "ingenieros de sistemas", "ingenieria de sistemas", "ingeniero de software", "ingeniera de software", "ingenieria del software", "ingenieria de software",
+      "ingeniero de redes", "ingenieria de redes", "enginyer de sistemes", "enginyeria de sistemes",
+      "telecomunicac", "telekomunikazio", "radiocomunicac", "radiocomunicacio", "telematic", "telematica", "comunicaciones electronicas", "informatik", "informatika",
+      "ciberdefensa", "ciberseg", "cyber", "cibernetic", "seguridad tic", "seguridad de las tecnologias",
+      "desarrollo web", "desarrollador web", "programador web", "tecnico web", "frontend", "front end", "backend", "back end", "full stack", "fullstack",
+      "tecnico de soporte", "tecnica de soporte", "soporte a usuarios", "soporte tecnico informatic", "helpdesk", "help desk", "centro de atencion a usuarios", "cau",
+      "data scien", "data analy", "data engineer", "software engineer", "ict", "information technology", "information and communication", "information systems", "it security", "digital transformation",
     ],
     organismos: [
       "agencia de ciberseguridad", "agencia de ciberseguretat", "administracion digital", "tecnologias de la informacion", "centre de telecomunicacions", "istec", "amtega", "ejie", "agencia digital",
     ],
-    excluir: ["tecnico de sistemas de climatizacion", "sistemas de riego"],
+    excluir: ["tecnico de sistemas de climatizacion", "sistemas de riego", "analista de laboratorio", "analista clinic", "analistas clinic", "analista quimic", "analisis clinic", "redes de abastecimiento", "redes de saneamiento", "redes de agua", "redes de distribucion", "redes electricas", "redes de riego", "redes de gas", "redes de alcantarillado"],
   },
   {
     id: "laboral",
@@ -238,12 +255,42 @@ function casaAlguno(texto, terminos) {
   return (terminos ?? []).some((k) => contieneTermino(texto, k, { raiz: false }));
 }
 
+// ─── Ingeniería sin especialidad: posible TIC ───────────────────────────────
+// Muchas plazas salen como «Ingeniero/a Técnico/a», «Ingeniero/a Superior» o
+// «Técnico/a de Ingeniería» sin decir la rama, y suelen admitir Ingeniería
+// Informática o de Telecomunicación. Eduardo prefiere un aviso de más a
+// perder una: si hay ingeniería y NINGUNA especialidad claramente ajena a la
+// informática y las telecomunicaciones, se marca también como «tic».
+
+const INGENIERO = ["ingenier", "enginyer", "enxeneir", "engineer", "ingeniari"];
+const ESPECIALIDADES_NO_TIC = [
+  "caminos", "canales", "obras publicas", "obra publica", "obra civil", "civil", "agronom", "agricol", "agricola", "agroaliment", "agroforestal", "alimentari", "montes", "forestal", "forest",
+  "industrial", "industriales", "minas", "minero", "minera", "naval", "navales", "aeronautic", "aeroespacial", "quimic", "mecanic", "electricidad", "electrica", "electricista", "energetic", "energia",
+  "edificacion", "geodes", "cartograf", "topograf", "geomatic", "hidraul", "puertos", "medio ambiente", "ambiental", "materiales", "textil", "biomedic", "sanitari", "de procesos", "organizacion industrial",
+  "agronomos", "agricolas", "camins", "agronoms", "forestals", "industrials", "obres publiques", "mecanica", "quimica", "seguridad y salud", "prevencion de riesgos",
+];
+
+/** ¿Pide ingeniería sin especialidad (o con una que puede ser TIC)?
+ * objeto: texto ya normalizado. */
+export function ingenieriaSinEspecialidad(objeto) {
+  return casaAlguno(objeto, INGENIERO) && !casaAlguno(objeto, ESPECIALIDADES_NO_TIC);
+}
+
+/** ¿El «tic» de este anuncio sale solo de la regla de ingeniería sin
+ * especialidad? (para avisar «posible TIC» en vez de afirmarlo) */
+export function ticDudoso(item) {
+  const objeto = `${objetoDelTitulo(item.titulo ?? "")} ${normalizar(item.resumen ?? "")}`.trim();
+  const tic = TEMATICAS[0];
+  return !(casaAlguno(objeto, tic.terminos) && !casaAlguno(objeto, tic.excluir)) && ingenieriaSinEspecialidad(objeto);
+}
+
 /** Temáticas de un anuncio. Devuelve una lista de ids (vacía si ninguna).
  * item: { titulo, departamento | organismo, resumen? } */
 export function tematicasDe(item) {
   const objeto = `${objetoDelTitulo(item.titulo ?? "")} ${normalizar(item.resumen ?? "")}`.trim();
   const organismo = normalizar(item.departamento ?? item.organismo ?? "");
   const porObjeto = TEMATICAS.filter((t) => casaAlguno(objeto, t.terminos) && !casaAlguno(objeto, t.excluir)).map((t) => t.id);
+  if (!porObjeto.includes("tic") && ingenieriaSinEspecialidad(objeto)) porObjeto.unshift("tic");
   if (porObjeto.length > 0) return porObjeto;
   // Sin pistas en el objeto: el organismo (o el título completo, que lo
   // incluye) como pista débil — p. ej. «Consorcio contra Incendios…, referente
@@ -265,4 +312,4 @@ export function parsearTematicas(valor) {
 }
 
 /** Versión del clasificador: al cambiar, el arranque reclasifica la BD. */
-export const VERSION_CLASIFICADOR = 2;
+export const VERSION_CLASIFICADOR = 3;
