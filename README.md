@@ -68,12 +68,14 @@ Al arrancar una versión con reglas nuevas, la base existente se reclasifica sol
 
 Si defines `LLM_URL`, cada anuncio nuevo se revisa además con un modelo pequeño servido por [Ollama](https://ollama.com) en la misma red interna. El modelo **verifica** las reglas, no las sustituye: puede vetar una falsa convocatoria, quitar temáticas en las que no coincide y proponer temáticas cuando las reglas no encontraron ninguna. Si no responde, se quedan las reglas.
 
-Está pensado para un servidor con poca RAM: un hilo de CPU, contexto corto, una petición cada vez y el modelo se descarga de la memoria a los 30 s de terminar. Tarda más (unos segundos por anuncio), pero solo durante la ingesta diaria.
+Está pensado para un servidor con poca RAM: un hilo de CPU con prioridad baja, contexto corto, caché en q8, una petición cada vez, sin swap y el modelo se descarga de la memoria a los 30 s de terminar. Tarda más (unos segundos por anuncio), pero solo durante la ingesta diaria.
+
+Queda aislado: el contenedor `ollama` solo está en la red interna `opoalerta-llm` (sin internet, sin Nginx ni el proxy), no publica puertos, va en solo lectura y sin capacidades. El modelo se descarga una vez desde un contenedor aparte de usar y tirar:
 
 ```sh
+docker compose -f docker-compose.reforzado.yml --profile llm-descarga run --rm ollama-descarga   # ~400 MB, una vez
+# en .env: LLM_URL=http://ollama:11434
 docker compose -f docker-compose.reforzado.yml --profile llm up -d
-docker exec opoalerta-ollama ollama pull qwen2.5:0.5b   # ~400 MB, una sola vez
-# en .env: LLM_URL=http://ollama:11434  y reinicia opoalerta
 ```
 
 `qwen2.5:1.5b` acierta más, pero necesita ~1,1 GB mientras clasifica (sube `LIMITE_MEMORIA_LLM`).
