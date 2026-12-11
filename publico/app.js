@@ -90,6 +90,10 @@ async function api(ruta, opciones = {}) {
     headers.set("x-admin-token", tokenAdmin);
   }
   const res = await fetch(ruta, { cache: "no-store", ...opciones, headers });
+  // Sesión de Homelab caducada: Nginx redirige a /_login y llega su página en HTML.
+  if (res.redirected && new URL(res.url).pathname === "/_login") {
+    throw Object.assign(new Error("La sesión de Homelab ha caducado. Recarga la página para volver a entrar."), { estado: 401, datos: {} });
+  }
   const datos = await res.json().catch(() => ({}));
   if (res.status === 401) abrirDialogoToken(tokenAdmin ? "La clave guardada no es correcta." : "Esta acción necesita la clave de administración.");
   if (!res.ok) throw Object.assign(new Error(datos.error ?? `HTTP ${res.status}`), { estado: res.status, datos });
@@ -626,7 +630,7 @@ async function cargarAlertas() {
           ${a.canalId ? ` · canal ${escapar(a.canalId)}` : ""}
         </div>
         <div class="meta">
-          <span class="etiqueta neutra">${a.stats.totalNotificaciones} avisos</span>
+          <span class="etiqueta neutra">${a.stats.totalNotificaciones} ${a.stats.totalNotificaciones === 1 ? "aviso" : "avisos"}</span>
           <span class="etiqueta neutra">${a.stats.ok7dias} en 7 días</span>
           ${a.ultimaNotificacion ? `<span class="texto-suave">último: ${new Date(a.ultimaNotificacion).toLocaleString("es-ES")}</span>` : ""}
           <span class="alerta-acciones">

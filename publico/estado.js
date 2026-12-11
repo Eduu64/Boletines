@@ -86,11 +86,11 @@ async function cargar() {
     cuerpo.innerHTML = filas
       .map(
         (f) => `<tr>
-        <td><span class="fuente-id" title="${escapar(f.nombre)}">${escapar((f.clave ?? "").toUpperCase())}</span> <span class="texto-suave">${escapar(f.nombre)}</span></td>
-        <td class="num">${f.convocatorias}</td>
-        <td class="num">${f.ingestas}</td>
-        <td class="celda-nofecha">${formato(f.ultimaEjecucion)}</td>
-        <td>${insignia(f.estado)}${f.fechaBOE ? ` <span class="texto-suave">boletín ${fechaBonita(f.fechaBOE)}</span>` : ""}${f.estado === "error" && f.mensaje ? `<br /><span class="texto-suave" title="${escapar(f.mensaje)}">${escapar(String(f.mensaje).slice(0, 90))}</span>` : ""}</td>
+        <td data-etiqueta="Fuente"><span class="fuente-id" title="${escapar(f.nombre)}">${escapar((f.clave ?? "").toUpperCase())}</span> <span class="texto-suave">${escapar(f.nombre)}</span></td>
+        <td class="num" data-etiqueta="Convocatorias">${f.convocatorias}</td>
+        <td class="num" data-etiqueta="Ingestas">${f.ingestas}</td>
+        <td class="celda-nofecha" data-etiqueta="Última ejecución">${formato(f.ultimaEjecucion)}</td>
+        <td data-etiqueta="Estado">${insignia(f.estado)}${f.fechaBOE ? ` <span class="texto-suave">boletín ${fechaBonita(f.fechaBOE)}</span>` : ""}${f.estado === "error" && f.mensaje ? `<br /><span class="texto-suave" title="${escapar(f.mensaje)}">${escapar(String(f.mensaje).slice(0, 90))}</span>` : ""}</td>
       </tr>`
       )
       .join("");
