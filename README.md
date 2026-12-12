@@ -57,7 +57,7 @@ Un boletín caído **no impide al resto**: cada fuente se ejecuta por separado y
 
 En el BOE, la **2A es «Nombramientos, situaciones e incidencias»**: solo comunica quién ya ha sido nombrado (catedráticos, destinos resueltos…), no convoca plazas. Las **convocatorias de personal laboral** (fijo y temporal) se publican en la **2B «Oposiciones y concursos»** — comprobado con el BOE real del sábado 31/10/2026: epígrafe «Personal laboral» (p. ej. Tribunal de Cuentas, personal laboral fijo por promoción interna) y «Personal funcionario y laboral» (decenas de ayuntamientos). La ingesta lee la 2B completa y el matching cruza con tus palabras clave («personal laboral», categorías…), así que estas plazas **sí disparan tus alertas**. La alerta precargada **«Empleo público · Personal laboral e Ingeniería de obra»** ya viene lista.
 
-## Clasificación de anuncios (v2.5.0)
+## Clasificación de anuncios (v2.5.0, TIC en v2.6.0)
 
 Cada anuncio guardado lleva un **tipo**, unas **temáticas** y, cuando se puede, un **extracto** del texto. Todo se calcula en `servidor/clasificador.mjs`:
 
@@ -65,6 +65,23 @@ Cada anuncio guardado lleva un **tipo**, unas **temáticas** y, cuando se puede,
 - **Temáticas** (Informática · TIC, Sanidad, Personal laboral…): se deducen del **objeto** del anuncio (lo que va tras «por la que…»), no del organismo que lo firma, y del extracto. El organismo solo cuenta como pista débil. Una alerta puede limitarse a una o varias temáticas.
 - **Palabras clave**: se buscan como palabra (o inicio de palabra), no como trozo de texto: «TIC» ya no casa con «política» ni «prácticas», e «informática» casa con «informático».
 - **Extracto**: del BOE se lee el primer párrafo de cada documento (los anuncios locales solo dicen «proveer varias plazas» en el título; la plaza real está en el texto). Del CIDO se toma la titulación, el tipo de personal y el plazo.
+
+### Informática, telecomunicaciones y TIC (v2.6.0)
+
+La temática **Informática · TIC** prioriza **no perder ninguna plaza** sobre evitar avisos de más:
+
+- Reconoce cuerpos y escalas TIC (Técnicos Auxiliares de Informática, Gestión de Sistemas e Informática, Sistemas y Tecnologías de la Información, opción Informática…), puestos (analista, programador, operador de ordenador, administrador de sistemas, soporte, desarrollo web, ciberseguridad y ciberdefensa…), telecomunicaciones (ingeniería de telecomunicación, telemática, radiocomunicaciones…) y términos en catalán, gallego, euskera e inglés (EPSO).
+- El doble género ya no parte los términos: «Operador/a de Ordenador» casa con «operador de ordenador».
+- **Ingeniero/a sin especialidad** («Ingeniero/a Técnico/a», «Ingeniero/a Superior», «Técnico/a Superior de Ingeniería») se marca también como TIC, porque suele admitir Ingeniería Informática o de Telecomunicación. No se marca si la especialidad es claramente otra (caminos, industrial, agrónomo, montes, minas…). En Discord sale como «Informática · TIC (posible: ingeniería sin especialidad)».
+- Con IA local, el modelo **nunca quita** «tic» a lo que las reglas marcaron, puede **añadirlo** cuando las reglas no reconocen la plaza, y no puede convertir en «provisión» o «resolución» una convocatoria TIC (con 0.5b lo hacía a menudo y se perdían avisos).
+
+`scripts/fixtures/casos-tic.json` reúne casos de prueba (claros, ambiguos de «ingeniero» y no TIC). Para medir:
+
+```sh
+node scripts/evaluar-tic.mjs                                   # solo reglas
+LLM_URL=http://localhost:11434 node scripts/evaluar-tic.mjs    # reglas + Ollama
+node scripts/evaluar-tic.mjs --conjunto=validacion             # solo los casos no usados para ajustar
+```
 
 Al arrancar una versión con reglas nuevas, la base existente se reclasifica sola (unos segundos). Las alertas creadas con la antigua plantilla TIC, que incluía «grupo A1, grupo A2» y saltaba con cualquier plaza A1/A2, pasan a usar la temática TIC.
 

@@ -18,6 +18,7 @@ ok("«tic» no casa con «prácticas» ni «estadística»", !contieneTermino(t(
 ok("«TIC» casa como palabra", contieneTermino(t("Técnico/a Superior TIC (Grupo A2)"), "TIC"));
 ok("«informática» casa con «informático»", contieneTermino(t("plaza de Técnico Informático"), "informática"));
 ok("«ingeniero» casa con «ingeniera»", contieneTermino(t("una plaza de ingeniera de caminos"), "ingeniero"));
+ok("doble género no parte términos: «Operador/a de Ordenador»", contieneTermino(t("plaza de Operador/a de Ordenador"), "operador de ordenador"));
 ok("frase con barra: «Técnico/a Superior TIC»", contieneTermino(t("categoría de Técnico/a Superior TIC"), "Técnico/a Superior TIC"));
 ok("«a1» no casa dentro de «a10»", !contieneTermino(t("subgrupo A10"), "A1"));
 ok("objeto del título quita el órgano", !objetoDelTitulo("Resolución de 1 de enero, del Instituto Nacional de Gestión Sanitaria, por la que se convoca proceso selectivo para la Escala de Gestión").includes("sanitaria"));
@@ -61,6 +62,16 @@ const temas = [
   [{ titulo: "Edicto sobre proceso selectivo para la creación de una bolsa de trabajo de ingeniero/a técnico/a", departamento: "Consejo Comarcal" }, ["ingenieria"]],
   [{ titulo: "Resolución por la que se convoca proceso selectivo de ingeniero/a en informática", departamento: "Ayuntamiento" }, ["tic"], "ingenieria"],
   [{ titulo: "1 plaça de Terapeuta Ocupacional Atenció Residencial", departamento: "Consorci Sanitari Integral (CSI)" }, ["sanidad"]],
+  // v2.6.0: informática / teleco que antes no salían como «tic»
+  [{ titulo: "Bases para la cobertura de una plaza de Administrador/a de Sistemas", departamento: "Ayuntamiento" }, ["tic"]],
+  [{ titulo: "Convocatoria para una plaza de Operador/a de Ordenador", departamento: "Ayuntamiento" }, ["tic"]],
+  [{ titulo: "Proceso selectivo, Escala de Técnicos Superiores Especialistas, especialidad Ingeniería Telemática", departamento: "CSIC" }, ["tic"]],
+  [{ titulo: "Bases para una plaza de Técnico/a de Radiocomunicaciones", departamento: "Consorcio de Emergencias" }, ["tic"]],
+  [{ titulo: "Edicto sobre proceso selectivo para la creación de una bolsa de trabajo de ingeniero/a técnico/a (grupo A, subgrupo A2)", departamento: "Consejo Comarcal" }, ["tic", "ingenieria"]],
+  [{ titulo: "Bases de la convocatoria para una plaza de Ingeniero/a de Caminos, Canales y Puertos", departamento: "Ayuntamiento" }, ["ingenieria"], "tic"],
+  [{ titulo: "Anuncio de una plaza de Ingeniero/a Técnico/a Industrial, especialidad Electricidad", departamento: "Ayuntamiento" }, ["ingenieria"], "tic"],
+  [{ titulo: "Convocatoria de una plaza de Analista de Laboratorio", departamento: "Hospital" }, [], "tic"],
+  [{ titulo: "Bases para una plaza de Técnico/a de Redes de Abastecimiento", departamento: "Canal" }, [], "tic"],
 ];
 for (const [item, incluye, excluye] of temas) {
   const r = tematicasDe(item);
@@ -86,6 +97,14 @@ for (const [item, incluye, excluye] of temas) {
   ok("LLM: añade temática si las reglas no tenían", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: [] }, { tipo: "convocatoria", tematicas: ["tic"] }).tematicas) === '["tic"]');
   ok("LLM: intersección quita falsos positivos", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: ["tic", "sanidad"] }, { tipo: "convocatoria", tematicas: ["tic"] }).tematicas) === '["tic"]');
   ok("LLM: si discrepa del todo, mandan las reglas", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: ["tic"] }, { tipo: "convocatoria", tematicas: ["sanidad"] }).tematicas) === '["tic"]');
+  // v2.6.0: «tic» no se pierde por el LLM
+  const tic = (x) => x.tematicas.includes("tic");
+  ok("LLM: nunca quita «tic» de las reglas", tic(combinar({ tipo: "convocatoria", tematicas: ["tic", "ingenieria"] }, { tipo: "convocatoria", tematicas: ["ingenieria"] })));
+  ok("LLM: añade «tic» si las reglas no reconocen la plaza", tic(combinar({ tipo: "convocatoria", tematicas: [] }, { tipo: "convocatoria", tematicas: ["tic"] })));
+  ok("LLM: no añade «tic» a un administrativo", !tic(combinar({ tipo: "convocatoria", tematicas: ["administrativo"] }, { tipo: "convocatoria", tematicas: ["tic", "administrativo"] })));
+  ok("LLM: no veta la convocatoria de una plaza TIC", combinar({ tipo: "convocatoria", tematicas: ["tic"] }, { tipo: "provision", tematicas: [] }).tipo === "convocatoria");
+  ok("LLM: «informatica_teleco» añade tic", JSON.stringify(interpretarRespuesta('{"informatica_teleco":true,"tipo":"convocatoria","tematicas":["ingenieria"]}')?.tematicas) === '["tic","ingenieria"]');
+  ok("LLM: más de 3 temáticas = ruido", JSON.stringify(interpretarRespuesta('{"informatica_teleco":false,"tipo":"convocatoria","tematicas":["sanidad","defensa","policia","educacion"]}')?.tematicas) === "[]");
   ok("LLM: respuesta inválida → null", interpretarRespuesta('{"tipo":"nada"}') === null && interpretarRespuesta("no es json") === null);
   ok("LLM: temáticas desconocidas se filtran", JSON.stringify(interpretarRespuesta('{"tipo":"convocatoria","tematicas":["tic","marte"]}')?.tematicas) === '["tic"]');
 }

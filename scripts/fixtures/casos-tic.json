@@ -1,0 +1,660 @@
+{
+ "_nota": "Casos para medir el filtro de informática / telecomunicaciones / TIC. tic=true: Eduardo quiere el aviso. grupo: claro (título explícito), ambiguo (ingeniero/a sin especialidad o puesto que puede ser TIC: ante la duda, avisar), no (no es TIC). Títulos con el estilo real de BOE, boletines autonómicos, CIDO y EPSO. Los casos con conjunto=validacion se escribieron DESPUÉS de ajustar las reglas y no se usaron para ajustarlas.",
+ "casos": [
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución de 5 de mayo de 2026, de la Subsecretaría, por la que se convocan procesos selectivos para ingreso, por el sistema general de acceso libre, en el Cuerpo de Técnicos Auxiliares de Informática de la Administración del Estado.",
+   "departamento": "MINISTERIO PARA LA TRANSFORMACIÓN DIGITAL Y DE LA FUNCIÓN PÚBLICA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución de 20 de julio de 2026, por la que se convoca proceso selectivo para ingreso en el Cuerpo de Gestión de Sistemas e Informática de la Administración del Estado.",
+   "departamento": "MINISTERIO PARA LA TRANSFORMACIÓN DIGITAL Y DE LA FUNCIÓN PÚBLICA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución de 20 de julio de 2026, por la que se convoca proceso selectivo para ingreso en el Cuerpo Superior de Sistemas y Tecnologías de la Información de la Administración del Estado.",
+   "departamento": "MINISTERIO PARA LA TRANSFORMACIÓN DIGITAL Y DE LA FUNCIÓN PÚBLICA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución de 3 de junio de 2026, del Ayuntamiento de Getafe (Madrid), referente a la convocatoria para proveer una plaza de Ingeniero/a Técnico/a en Telecomunicaciones.",
+   "departamento": "ADMINISTRACIÓN LOCAL"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Anuncio de la convocatoria para cubrir una plaza de Ingeniero Técnico de Telecomunicación, personal laboral fijo, por concurso-oposición libre.",
+   "departamento": "Diputación Provincial"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para la provisión en propiedad de una plaza de Ingeniero/a Superior, rama Telecomunicación, mediante oposición libre.",
+   "departamento": "Ayuntamiento de Valladolid"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para cubrir una plaza de Técnico/a Superior, Ingeniería de Telecomunicación, del Ayuntamiento.",
+   "departamento": "ADMINISTRACIÓN LOCAL"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases para la selección de una plaza de Ingeniero/a de Sistemas, escala de administración especial, subescala técnica.",
+   "departamento": "Ayuntamiento de Murcia"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria del proceso selectivo para cubrir dos plazas de Analista de Sistemas, grupo A1, por el turno libre.",
+   "departamento": "Ayuntamiento de Zaragoza"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para la creación de una bolsa de trabajo de Analista Funcional.",
+   "departamento": "Diputación de Alicante"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Anuncio de convocatoria de una plaza de Programador/a, grupo C1, mediante concurso-oposición.",
+   "departamento": "Ayuntamiento de Elche"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria para la provisión de una plaza de Operador/a de Ordenador por el sistema de oposición libre.",
+   "departamento": "Ayuntamiento de Burgos"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases para la cobertura en propiedad de una plaza de Administrador/a de Sistemas, personal funcionario.",
+   "departamento": "Ayuntamiento de Pamplona"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de una bolsa de empleo de Técnico/a de Soporte Informático.",
+   "departamento": "Consell Comarcal"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convocan pruebas selectivas para una plaza de Técnico/a Superior en Ciberseguridad.",
+   "departamento": "Agencia de Ciberseguridad de Andalucía"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Orden por la que se convocan pruebas selectivas para ingreso en la Escala de Técnicos Especialistas en Telecomunicaciones.",
+   "departamento": "COMUNIDAD AUTÓNOMA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria para cubrir una plaza de Técnico/a en Electrónica y Telecomunicaciones, grupo C1.",
+   "departamento": "Ayuntamiento de Las Palmas"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para cubrir una plaza de Técnico/a de Radiocomunicaciones del servicio de emergencias.",
+   "departamento": "Consorcio de Emergencias"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para ingreso en la Escala de Técnicos Superiores Especialistas de OPIs, especialidad Ingeniería Telemática.",
+   "departamento": "AGENCIA ESTATAL CONSEJO SUPERIOR DE INVESTIGACIONES CIENTÍFICAS"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Orden por la que se convocan pruebas selectivas para el ingreso en el Cuerpo de Técnicos de Grado Medio, opción Ingeniería Técnica en Informática (A2.2003).",
+   "departamento": "Junta de Andalucía"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Orden por la que se convocan pruebas selectivas para el ingreso en el Cuerpo Superior Facultativo, opción Informática (A1.2019).",
+   "departamento": "Junta de Andalucía"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "cido",
+   "titulo": "1 plaça d'Enginyer/a Tècnic/a en Telecomunicacions",
+   "departamento": "Ajuntament de Sabadell"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "cido",
+   "titulo": "1 plaça de Tècnic/a mitjà/ana de Sistemes d'Informació",
+   "departamento": "Ajuntament de Girona"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases da convocatoria para cubrir unha praza de enxeñeiro/a técnico/a en informática.",
+   "departamento": "Concello de Vigo"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Informatika teknikari lanpostua betetzeko deialdia / Convocatoria para cubrir un puesto de Técnico/a informático/a",
+   "departamento": "Ayuntamiento de Bilbao"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases para la provisión de una plaza de Técnico/a Medio de Tecnologías de la Información y Comunicaciones.",
+   "departamento": "Ayuntamiento de Santander"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de una plaza de Técnico/a TIC, grupo A2.",
+   "departamento": "Ayuntamiento de León"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para una plaza de Técnico/a de Desarrollo Web.",
+   "departamento": "Ayuntamiento de Málaga"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de una plaza de Técnico/a en Microinformática.",
+   "departamento": "Ayuntamiento de Córdoba"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una plaza de Responsable de Seguridad de la Información.",
+   "departamento": "Universidad de Sevilla"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para la incorporación como militar de complemento, especialidad Ciberdefensa.",
+   "departamento": "MINISTERIO DE DEFENSA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "epso",
+   "titulo": "Data science (EPSO/AD/431/26 - 3)",
+   "departamento": "Unión Europea (EPSO)"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "epso",
+   "titulo": "Cybersecurity (EPSO/AST/162/26)",
+   "departamento": "Unión Europea (EPSO)"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para la Escala de Ayudantes Técnicos de Informática.",
+   "departamento": "UNIVERSIDADES"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para la Escala Técnica de Gestión, especialidad Informática.",
+   "departamento": "UNIVERSIDADES"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para una plaza de Técnico/a Especialista en Sistemas y Comunicaciones.",
+   "departamento": "Ayuntamiento de Gijón"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases para cubrir una plaza de Técnico/a Medio de Gestión de Sistemas.",
+   "departamento": "Ayuntamiento de Alcobendas"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución, del Ayuntamiento de Girona, referente a la convocatoria para proveer varias plazas.",
+   "departamento": "ADMINISTRACIÓN LOCAL",
+   "resumen": "En el «Boletín Oficial de la Provincia de Girona» se han publicado las bases para proveer dos plazas de Técnico/a de Sistemas Informáticos, escala de administración especial."
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una plaza de Ingeniero/a (titulación requerida: Grado en Ingeniería Informática o de Telecomunicación).",
+   "departamento": "Puertos del Estado"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria para la cobertura de una plaza de Ingeniero/a de Software, contrato laboral indefinido.",
+   "departamento": "Barcelona Supercomputing Center"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para cubrir una plaza de Ingeniero/a de Redes y Comunicaciones.",
+   "departamento": "Red.es"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de pruebas selectivas para el Cuerpo de Ingenieros Técnicos en Informática de la Generalitat.",
+   "departamento": "COMUNIDAD AUTÓNOMA"
+  },
+  {
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una plaza de Técnico/a de Infraestructuras Tecnológicas y Comunicaciones.",
+   "departamento": "Diputación de Badajoz"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Edicto sobre proceso selectivo para la creación de una bolsa de trabajo de ingeniero/a técnico/a (grupo A, subgrupo A2)",
+   "departamento": "Consejo Comarcal"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Resolución de 26 de octubre de 2026, del Ayuntamiento de Lugo, referente a la convocatoria para proveer una plaza.",
+   "departamento": "ADMINISTRACIÓN LOCAL",
+   "resumen": "En el «Boletín Oficial de la Provincia de Lugo» se han publicado las bases para proveer una plaza de Ingeniero/a Técnico/a, escala de administración especial, subescala técnica, clase media."
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para la provisión de una plaza de Ingeniero/a Superior (Grupo A1) por concurso-oposición.",
+   "departamento": "Ayuntamiento de Albacete"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Convocatoria de una plaza de Técnico/a Superior de Ingeniería, personal laboral fijo.",
+   "departamento": "Autoridad Portuaria"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "fuente": "cido",
+   "titulo": "1 plaça d'Enginyer/a",
+   "departamento": "Ajuntament de Terrassa"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para cubrir plazas de Ingeniero/a, grupo profesional 1, en régimen de personal laboral.",
+   "departamento": "ENTIDAD PÚBLICA EMPRESARIAL ADIF"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Bases para una bolsa de Ingeniero/a Técnico/a de Proyectos.",
+   "departamento": "Ayuntamiento de Huelva"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Convocatoria para cubrir una plaza de Ingeniero/a en Electrónica.",
+   "departamento": "Universidad Politécnica"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una plaza de Técnico/a de Sistemas y Tecnología.",
+   "departamento": "Ayuntamiento de Getxo"
+  },
+  {
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para una plaza de Analista.",
+   "departamento": "Ayuntamiento de Leganés"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases de la convocatoria para una plaza de Ingeniero/a de Caminos, Canales y Puertos.",
+   "departamento": "Ayuntamiento de Madrid"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria para cubrir una plaza de Ingeniero/a Técnico/a Agrícola.",
+   "departamento": "Diputación de Jaén"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Anuncio de la convocatoria para cubrir una plaza de Ingeniero/a Técnico/a Industrial, especialidad Mecánica.",
+   "departamento": "Ayuntamiento de Vitoria"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convoca proceso selectivo para ingreso en el Cuerpo de Ingenieros de Montes del Estado.",
+   "departamento": "MINISTERIO DE AGRICULTURA, PESCA Y ALIMENTACIÓN"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases de la convocatoria de una plaza de Ingeniero/a Técnico/a de Obras Públicas.",
+   "departamento": "Ayuntamiento de Cáceres"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Ingeniero/a Técnico/a Forestal.",
+   "departamento": "Diputación de Soria"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convoca proceso selectivo para el Cuerpo de Ingenieros de Minas del Estado.",
+   "departamento": "MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Arquitecto/a Técnico/a.",
+   "departamento": "Ayuntamiento de Toledo"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución de la Universidad de Granada, por la que se convoca proceso selectivo para la Escala de Técnicos de Ciencias Políticas con prácticas en estadística",
+   "departamento": "UNIVERSIDADES"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Técnico/a de Sistemas de Climatización.",
+   "departamento": "Ayuntamiento de Sevilla"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para cubrir tres plazas de Auxiliar Administrativo/a por oposición libre.",
+   "departamento": "Ayuntamiento de Segovia"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convoca concurso-oposición para Enfermero/a.",
+   "departamento": "Servicio Andaluz de Salud"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "RESOLUCIÓN de 22 de julio de 2026, por la que se aprueban las bases de la convocatoria para una plaza de Policía Local.",
+   "departamento": "Ayuntamiento de Cuenca"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Analista de Laboratorio.",
+   "departamento": "Hospital Universitario"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para cubrir una plaza de Técnico/a de Redes de Abastecimiento y Saneamiento.",
+   "departamento": "Canal de Isabel II"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Bombero/a Conductor/a.",
+   "departamento": "Consorcio Provincial de Bomberos"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución del Ministerio para la Transformación Digital, por la que se convoca proceso selectivo para ingreso en el Cuerpo de Gestión de la Administración Civil del Estado.",
+   "departamento": "MINISTERIO PARA LA TRANSFORMACIÓN DIGITAL Y DE LA FUNCIÓN PÚBLICA"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Técnico/a de Comunicación y Prensa.",
+   "departamento": "Ayuntamiento de Oviedo"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Oficial Electricista.",
+   "departamento": "Ayuntamiento de Logroño"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Anuncio de convocatoria de una plaza de Ingeniero/a Técnico/a Industrial, especialidad Electricidad.",
+   "departamento": "Ayuntamiento de Tarragona"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convoca proceso selectivo para ingreso en el Cuerpo de Maestros.",
+   "departamento": "Consejería de Educación"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "fuente": "cido",
+   "titulo": "1 plaça de Tècnic de Màrqueting (SEO/GEO Specialist)",
+   "departamento": "Universitat Oberta de Catalunya (UOC)"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Ingeniero/a Aeronáutico/a.",
+   "departamento": "AENA"
+  },
+  {
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases de la convocatoria para una plaza de Técnico/a de Gestión Económica.",
+   "departamento": "Ayuntamiento de Ávila"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca concurso-oposición para cubrir una plaza de Jefe/a de Sección de Informática.",
+   "departamento": "Ayuntamiento de Valencia"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para cubrir una plaza de Técnico/a Auxiliar de Informática, grupo C1.",
+   "departamento": "Ayuntamiento de Jerez"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Orden por la que se convoca proceso selectivo para ingreso en el Cuerpo de Ingenieros de Telecomunicación de la Comunidad.",
+   "departamento": "COMUNIDAD DE MADRID"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de pruebas selectivas para la categoría de Técnico/a de Función Administrativa, opción Sistemas y Tecnologías de la Información.",
+   "departamento": "Servicio Madrileño de Salud"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca proceso selectivo para la categoría de Técnico/a Especialista en Sistemas y Tecnologías de la Información (estatutario).",
+   "departamento": "Servicio de Salud de Castilla-La Mancha"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases para una plaza de Ingeniero/a Técnico/a de Telecomunicación, especialidad Sistemas de Telecomunicación.",
+   "departamento": "Diputación de Cádiz"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria para cubrir una plaza de Técnico/a de Protección de Datos y Seguridad Informática.",
+   "departamento": "Ayuntamiento de Salamanca"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una plaza de Desarrollador/a de Aplicaciones, personal laboral.",
+   "departamento": "Universidad de Zaragoza"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para una plaza de Técnico/a Superior en Administración de Sistemas Informáticos en Red.",
+   "departamento": "Ayuntamiento de Badalona"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Proceso selectivo para cubrir una plaza de Arquitecto/a de Soluciones Cloud.",
+   "departamento": "Agencia Digital de Andalucía"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "cido",
+   "titulo": "1 plaça de Tècnic/a Superior en Tecnologies de la Informació",
+   "departamento": "Diputació de Barcelona"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Convocatoria de una plaza de Técnico/a en Telecomunicaciones y Electrónica, personal de oficios.",
+   "departamento": "Ayuntamiento de Vigo"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "titulo": "Resolución, del Ayuntamiento de Ourense, referente a la convocatoria para proveer una plaza.",
+   "departamento": "ADMINISTRACIÓN LOCAL",
+   "resumen": "En el «Boletín Oficial de la Provincia de Ourense» se han publicado las bases para proveer una plaza de Técnico/a Informático/a, mediante concurso-oposición libre."
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "claro",
+   "tic": true,
+   "fuente": "epso",
+   "titulo": "Information and communication technology (EPSO/AST/165/26)",
+   "departamento": "Unión Europea (EPSO)"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Bases de la convocatoria para cubrir una plaza de Ingeniero/a Técnico/a Municipal.",
+   "departamento": "Ayuntamiento de Manresa"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Convocatoria de una plaza de Titulado/a Superior en Ingeniería, grupo I.",
+   "departamento": "Autoridad Portuaria de Valencia"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "ambiguo",
+   "tic": true,
+   "titulo": "Resolución por la que se convoca una bolsa de empleo de Técnico/a Superior de Proyectos Tecnológicos.",
+   "departamento": "Diputación de Granada"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Ingeniero/a de Caminos Municipal.",
+   "departamento": "Ayuntamiento de Santiago"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Ingeniero/a Técnico/a en Topografía.",
+   "departamento": "Diputación de Lugo"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convoca una plaza de Técnico/a de Medio Ambiente.",
+   "departamento": "Ayuntamiento de Huesca"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases de la convocatoria para una plaza de Conserje.",
+   "departamento": "Ayuntamiento de Teruel"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Agente de Desarrollo Local.",
+   "departamento": "Ayuntamiento de Mérida"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Resolución por la que se convocan plazas de Técnico/a en Cuidados Auxiliares de Enfermería.",
+   "departamento": "Servicio Gallego de Salud"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Trabajador/a Social.",
+   "departamento": "Ayuntamiento de Ponferrada"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Convocatoria de una plaza de Ingeniero/a Técnico/a Industrial.",
+   "departamento": "Ayuntamiento de Elda"
+  },
+  {
+   "conjunto": "validacion",
+   "grupo": "no",
+   "tic": false,
+   "titulo": "Bases para una plaza de Técnico/a de Turismo.",
+   "departamento": "Ayuntamiento de Benidorm"
+  }
+ ]
+}
