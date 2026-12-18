@@ -12,10 +12,6 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_CANAL_ID: ${DISCORD_CANAL_ID:-}
       DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
-      # Verificación opcional con IA local (perfil «llm»; vacío = desactivada)
-      LLM_URL: ${LLM_URL:-}
-      LLM_MODELO: ${LLM_MODELO:-qwen2.5:0.5b}
-      LLM_PRESUPUESTO_MIN: ${LLM_PRESUPUESTO_MIN:-30}
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       HOSTS_PERMITIDOS: ${HOSTS_PERMITIDOS:-}
       CORTAFUEGOS_SALIDA: ${CORTAFUEGOS_SALIDA:-lista}
@@ -26,15 +22,14 @@ services:
       NODE_USE_ENV_PROXY: '1'
       HTTP_PROXY: http://proxy:3128
       HTTPS_PROXY: http://proxy:3128
-      NO_PROXY: localhost,127.0.0.1,proxy,llm
-      no_proxy: localhost,127.0.0.1,proxy,llm
+      NO_PROXY: localhost,127.0.0.1,proxy
+      no_proxy: localhost,127.0.0.1,proxy
     volumes:
     - opoalerta-data:/app/data
     networks:
       interna:
         aliases:
         - boletines
-      llm: {}
     mem_limit: ${LIMITE_MEMORIA:-256m}
     # v2.4.0: sistema de archivos de solo lectura (solo /app/data y /tmp son
     # escribibles), init para reenviar SIGTERM y tope de procesos.
@@ -103,66 +98,8 @@ services:
       timeout: 6s
       retries: 3
       start_period: 10s
-  # v2.5.1 · IA local OPCIONAL (perfil «llm») para verificar la clasificación.
-  # Aislamiento: solo está en la red «llm» (internal: sin salida a internet y
-  # sin Nginx ni el proxy); nada publica su puerto. Solo la app la alcanza.
-  # IA local: llama.cpp (llm/Dockerfile). 1 hilo con prioridad baja, sin swap,
-  # una petición a la vez y el modelo sale de la RAM tras 30 s sin uso.
-  llm:
-    build: ./llm
-    image: opoalerta-llm:1
-    container_name: opoalerta-llm
-    profiles: [llm]
-    restart: unless-stopped
-    command: [--model, /models/qwen2.5-0.5b.gguf, --alias, 'qwen2.5:0.5b', --host, 0.0.0.0, --port, '8080',
-      --threads, '${LLM_HILOS:-1}', --ctx-size, '1536', --parallel, '1', --sleep-idle-seconds, '30']
-    volumes:
-    - opoalerta-modelos:/models:ro
-    networks:
-      llm: {}
-    mem_limit: ${LIMITE_MEMORIA_LLM:-768m}
-    memswap_limit: ${LIMITE_MEMORIA_LLM:-768m}
-    cpus: ${CPUS_LLM:-1.0}
-    cpu_shares: 256
-    pids_limit: 64
-    init: true
-    read_only: true
-    tmpfs:
-    - /tmp:size=64m,mode=1777
-    security_opt:
-    - no-new-privileges:true
-    cap_drop:
-    - ALL
-    healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/health']
-      interval: 120s
-      timeout: 10s
-      retries: 3
-      start_period: 60s
-    logging:
-      driver: json-file
-      options:
-        max-size: 1m
-        max-file: '2'
-  # Descarga del modelo, UNA vez (perfil «llm-descarga»): el único momento en
-  # que algo de la IA sale a internet, desde un contenedor de usar y tirar.
-  llm-descarga:
-    image: alpine:3.24
-    profiles: [llm-descarga]
-    command: [wget, -O, /models/qwen2.5-0.5b.gguf,
-      'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf']
-    volumes:
-    - opoalerta-modelos:/models
-    networks:
-    - salida
-    mem_limit: 128m
-    security_opt:
-    - no-new-privileges:true
+
 networks:
-  # v2.5.1: red privada app <-> IA local, sin salida a internet
-  llm:
-    name: opoalerta-llm
-    internal: true
   interna:
     external: true
     name: homelab_boletines
@@ -170,5 +107,3 @@ networks:
 volumes:
   opoalerta-data:
     name: opoalerta-data
-  opoalerta-modelos:
-    name: opoalerta-modelos

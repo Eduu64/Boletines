@@ -24,7 +24,6 @@ import { enviarBot, enviarWebhook, payloadPrueba, validarWebhook } from "./disco
 import { FUENTES, IDS_FUENTES, verificarFuentes } from "./fuentes/index.mjs";
 import { TEMATICAS, tematicaPorId, IDS_TEMATICAS, parsearTematicas } from "./clasificador.mjs";
 import { itemCoincide, boletinesDe, tematicasDeAlerta } from "./matching.mjs";
-import { llmDescripcion } from "./llm.mjs";
 import { permitirEntrada, cortafuegosActivo, cortafuegosEntradaActivo } from "./cortafuegos.mjs";
 import { fechaBonita } from "./normalizar.mjs";
 
@@ -712,7 +711,6 @@ function ajustesPublicos(a) {
     tieneWebhook: !!a.webhookPorDefecto,
     webhookEnv: !a.webhookPorDefecto && !!process.env.DISCORD_WEBHOOK_URL,
     fuentesActivas: normalizarFuentesActivas(a.fuentesActivas),
-    llm: llmDescripcion(),
   };
 }
 const conFuentesActivas = ajustesPublicos;

@@ -1,8 +1,7 @@
 // Prueba OFFLINE del clasificador v2.5.0 (tipo + temáticas), del extracto del
-// BOE, de la combinación reglas/LLM y de la llamada a un llama.cpp simulado.
+// BOE.
 // Los títulos son reales (fixtures de los boletines) y cada uno fallaba en la
 // v2.4: falsas convocatorias, temáticas por el organismo, «tic» ⊂ «política».
-import { createServer } from "node:http";
 import { clasificarTipo, tematicasDe, contieneTermino, normalizar, objetoDelTitulo } from "../servidor/clasificador.mjs";
 
 let fallos = 0;
@@ -86,53 +85,6 @@ for (const [item, incluye, excluye] of temas) {
   const d = parsearDocumentoBOE(xml);
   ok("BOE: ámbito con atributos", d.ambito === "Local", d.ambito);
   ok("BOE: extracto del texto sin etiquetas", d.resumen?.includes("plaza de Técnico de Sistemas"), d.resumen);
-}
-
-// ─── Combinación reglas + LLM ───────────────────────────────────────────────
-{
-  const { combinar, interpretarRespuesta } = await import("../servidor/llm.mjs");
-  ok("LLM: veta una falsa convocatoria", combinar({ tipo: "convocatoria", tematicas: [] }, { tipo: "lista", tematicas: [] }).tipo === "lista");
-  ok("LLM: no convierte una lista en convocatoria", combinar({ tipo: "lista", tematicas: [] }, { tipo: "convocatoria", tematicas: [] }).tipo === "lista");
-  ok("LLM: decide cuando las reglas dicen «otro»", combinar({ tipo: "otro", tematicas: [] }, { tipo: "convocatoria", tematicas: [] }).tipo === "convocatoria");
-  ok("LLM: añade temática si las reglas no tenían", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: [] }, { tipo: "convocatoria", tematicas: ["tic"] }).tematicas) === '["tic"]');
-  ok("LLM: intersección quita falsos positivos", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: ["tic", "sanidad"] }, { tipo: "convocatoria", tematicas: ["tic"] }).tematicas) === '["tic"]');
-  ok("LLM: si discrepa del todo, mandan las reglas", JSON.stringify(combinar({ tipo: "convocatoria", tematicas: ["tic"] }, { tipo: "convocatoria", tematicas: ["sanidad"] }).tematicas) === '["tic"]');
-  // v2.6.0: «tic» no se pierde por el LLM
-  const tic = (x) => x.tematicas.includes("tic");
-  ok("LLM: nunca quita «tic» de las reglas", tic(combinar({ tipo: "convocatoria", tematicas: ["tic", "ingenieria"] }, { tipo: "convocatoria", tematicas: ["ingenieria"] })));
-  ok("LLM: añade «tic» si las reglas no reconocen la plaza", tic(combinar({ tipo: "convocatoria", tematicas: [] }, { tipo: "convocatoria", tematicas: ["tic"] })));
-  ok("LLM: no añade «tic» a un administrativo", !tic(combinar({ tipo: "convocatoria", tematicas: ["administrativo"] }, { tipo: "convocatoria", tematicas: ["tic", "administrativo"] })));
-  ok("LLM: no veta la convocatoria de una plaza TIC", combinar({ tipo: "convocatoria", tematicas: ["tic"] }, { tipo: "provision", tematicas: [] }).tipo === "convocatoria");
-  ok("LLM: «informatica_teleco» añade tic", JSON.stringify(interpretarRespuesta('{"informatica_teleco":true,"tipo":"convocatoria","tematicas":["ingenieria"]}')?.tematicas) === '["tic","ingenieria"]');
-  ok("LLM: más de 3 temáticas = ruido", JSON.stringify(interpretarRespuesta('{"informatica_teleco":false,"tipo":"convocatoria","tematicas":["sanidad","defensa","policia","educacion"]}')?.tematicas) === "[]");
-  ok("LLM: respuesta inválida → null", interpretarRespuesta('{"tipo":"nada"}') === null && interpretarRespuesta("no es json") === null);
-  ok("LLM: temáticas desconocidas se filtran", JSON.stringify(interpretarRespuesta('{"tipo":"convocatoria","tematicas":["tic","marte"]}')?.tematicas) === '["tic"]');
-}
-
-// ─── llama.cpp simulado ────────────────────────────────────────────────────────
-{
-  let recibido = null;
-  let ruta = null;
-  const srv = createServer((req, res) => {
-    let cuerpo = "";
-    req.on("data", (c) => (cuerpo += c));
-    req.on("end", () => {
-      recibido = JSON.parse(cuerpo);
-      ruta = req.url;
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ choices: [{ message: { content: '{"tipo":"convocatoria","tematicas":["tic"]}' } }] }));
-    });
-  });
-  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
-  process.env.LLM_URL = `http://127.0.0.1:${srv.address().port}`;
-  const { verificarLote, llmActivo } = await import("../servidor/llm.mjs");
-  ok("LLM: activo con LLM_URL", llmActivo());
-  const vistos = [];
-  const v = await verificarLote([{ titulo: "convocatoria para proveer una plaza", departamento: "Ayto" }], (it, r) => (vistos.push(r), true));
-  ok("LLM: verifica el lote", v.revisados === 1 && vistos[0]?.tematicas?.[0] === "tic", JSON.stringify(v));
-  ok("LLM: API de llama.cpp, respuesta corta y esquema JSON", ruta === "/v1/chat/completions" && recibido?.max_tokens <= 200 && recibido?.response_format?.json_schema?.schema?.type === "object");
-  srv.close();
-  delete process.env.LLM_URL;
 }
 
 console.log(fallos === 0 ? "\n== Clasificador: todo correcto ✓" : `\n== Clasificador: ${fallos} fallo(s) ✗`);

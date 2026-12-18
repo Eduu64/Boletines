@@ -249,9 +249,6 @@ function pintarEstado() {
     $("aj-webhook").placeholder = estado.ajustes.tieneWebhook
       ? `configurado (${estado.ajustes.webhookPorDefecto}) — déjalo vacío para mantenerlo`
       : estado.ajustes.webhookEnv ? "configurado por DISCORD_WEBHOOK_URL" : "https://discord.com/api/webhooks/…";
-    $("aj-llm").textContent = estado.ajustes.llm?.activo
-      ? `Verificación con IA local activa (modelo ${estado.ajustes.llm.modelo}, ${estado.ajustes.llm.hilos} hilo/s).`
-      : "Verificación con IA local desactivada (opcional: define LLM_URL). La clasificación por reglas funciona igual.";
     $("aj-purga").value = String(estado.ajustes.purgaDias ?? 180);
     $("aj-enr").checked = estado.ajustes.enriquecer !== false;
     $("aj-sinnov").checked = estado.ajustes.notificarSinNovedades === true;

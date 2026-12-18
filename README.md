@@ -73,33 +73,15 @@ La temática **Informática · TIC** prioriza **no perder ninguna plaza** sobre 
 - Reconoce cuerpos y escalas TIC (Técnicos Auxiliares de Informática, Gestión de Sistemas e Informática, Sistemas y Tecnologías de la Información, opción Informática…), puestos (analista, programador, operador de ordenador, administrador de sistemas, soporte, desarrollo web, ciberseguridad y ciberdefensa…), telecomunicaciones (ingeniería de telecomunicación, telemática, radiocomunicaciones…) y términos en catalán, gallego, euskera e inglés (EPSO).
 - El doble género ya no parte los términos: «Operador/a de Ordenador» casa con «operador de ordenador».
 - **Ingeniero/a sin especialidad** («Ingeniero/a Técnico/a», «Ingeniero/a Superior», «Técnico/a Superior de Ingeniería») se marca también como TIC, porque suele admitir Ingeniería Informática o de Telecomunicación. No se marca si la especialidad es claramente otra (caminos, industrial, agrónomo, montes, minas…). En Discord sale como «Informática · TIC (posible: ingeniería sin especialidad)».
-- Con IA local, el modelo **nunca quita** «tic» a lo que las reglas marcaron, puede **añadirlo** cuando las reglas no reconocen la plaza, y no puede convertir en «provisión» o «resolución» una convocatoria TIC (con 0.5b lo hacía a menudo y se perdían avisos).
 
 `scripts/fixtures/casos-tic.json` reúne casos de prueba (claros, ambiguos de «ingeniero» y no TIC). Para medir:
 
 ```sh
 node scripts/evaluar-tic.mjs                                   # solo reglas
-LLM_URL=http://localhost:8080 node scripts/evaluar-tic.mjs    # reglas + llama.cpp
 node scripts/evaluar-tic.mjs --conjunto=validacion             # solo los casos no usados para ajustar
 ```
 
 Al arrancar una versión con reglas nuevas, la base existente se reclasifica sola (unos segundos). Las alertas creadas con la antigua plantilla TIC, que incluía «grupo A1, grupo A2» y saltaba con cualquier plaza A1/A2, pasan a usar la temática TIC.
-
-### Verificación con IA local (opcional)
-
-Si defines `LLM_URL`, cada anuncio nuevo se revisa además con un modelo pequeño servido por [llama.cpp](https://github.com/ggml-org/llama.cpp) en la misma red interna. El modelo **verifica** las reglas, no las sustituye: puede vetar una falsa convocatoria, quitar temáticas en las que no coincide y proponer temáticas cuando las reglas no encontraron ninguna. Si no responde, se quedan las reglas.
-
-Está pensado para un servidor con poca RAM: un hilo de CPU con prioridad baja, contexto corto, caché en q8, una petición cada vez, sin swap y el modelo se descarga de la memoria a los 30 s de terminar. Tarda más (unos segundos por anuncio), pero solo durante la ingesta diaria.
-
-Queda aislado: el contenedor `llm` solo está en la red interna `opoalerta-llm` (sin internet, sin Nginx ni el proxy), no publica puertos, va en solo lectura y sin capacidades. El modelo se descarga una vez desde un contenedor aparte de usar y tirar:
-
-```sh
-docker compose -f docker-compose.reforzado.yml --profile llm-descarga run --rm llm-descarga   # ~400 MB, una vez
-# en .env: LLM_URL=http://llm:8080
-docker compose -f docker-compose.reforzado.yml --profile llm up -d
-```
-
-`qwen2.5:1.5b` acierta más, pero necesita ~1,1 GB mientras clasifica (sube `LIMITE_MEMORIA_LLM`).
 
 ## Datos y copias de seguridad
 
@@ -123,7 +105,6 @@ Conserva una copia independiente y comprueba su restauración antes de migrar o 
 | `BACKFILL_DIAS` | Días que se revisan para recuperar ingestas pendientes. Por defecto, 7. |
 | `DISCORD_WEBHOOK_URL` | Webhook global de Discord (recomendado, sin bot). También se puede pegar en **Sistema → Ajustes generales**. Una alerta con webhook propio lo usa en su lugar. |
 | `DISCORD_BOT_TOKEN` y `DISCORD_CANAL_ID` | Modo antiguo con bot. Solo se usa si no hay ningún webhook. Guarda el token fuera de Git. |
-| `LLM_URL`, `LLM_MODELO`, `LLM_HILOS`, `LLM_PRESUPUESTO_MIN` | Verificación opcional con IA local (ver arriba). Vacío = desactivada. |
 | `ADMIN_TOKEN` | Opcional. Vacío: el panel se edita libremente desde la LAN (detrás del login de Homelab). Con valor: guardar cambios pide esa clave, que el panel solicita en un diálogo y puede recordar en el navegador. |
 | `HOSTS_PERMITIDOS` | Nombres extra con los que abres el panel (p. ej. `boletines.midominio.es`), separados por comas. Las IPs, `localhost`, los nombres sin punto y los sufijos `.lan`, `.local`, `.home.arpa`, `.internal` y `.ts.net` ya valen. Protege frente a DNS rebinding. |
 | `CORTAFUEGOS_SALIDA` y `SALIDA_EXTRA` | Controlan el filtro de salida de la aplicación. Tinyproxy tiene también su lista independiente. |

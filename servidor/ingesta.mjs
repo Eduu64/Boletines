@@ -9,7 +9,6 @@ import { obtenerDetalleBOE, boeDirectoOk } from "./fuentes/boe.mjs";
 import { mapearAmbito, AMBITO_FIJO_POR_FUENTE, ambitoPorDepartamentoBOE } from "./normalizar.mjs";
 import { clasificarTipo, tematicasDe, serializarTematicas } from "./clasificador.mjs";
 import { itemCoincide, boletinesDe, tematicasDeAlerta } from "./matching.mjs";
-import { llmActivo, verificarLote, combinar } from "./llm.mjs";
 import { construirPayload, enviarBot, enviarWebhook, payloadPrueba } from "./discord.mjs";
 import { itemsDemo, ambitoDemo } from "./demo.mjs";
 
@@ -266,31 +265,6 @@ export async function ejecutarIngesta(opts = {}) {
       nuevosPorFuente[r.id] = guardados.length;
     }
     resumen.itemsNuevos = nuevos.length;
-
-    // 3b) Verificación opcional con un LLM local (LLM_URL). Lenta pero
-    //     ligera: de uno en uno, un hilo, y el modelo se descarga al acabar.
-    //     Si no responde, se quedan las reglas.
-    if (llmActivo() && nuevos.length > 0) {
-      const actualizar = (it, respuesta) => {
-        const r = combinar({ tipo: it.tipo, tematicas: it.tematicas }, respuesta);
-        const cambia = r.tipo !== it.tipo || serializarTematicas(r.tematicas) !== serializarTematicas(it.tematicas);
-        it.tipo = r.tipo;
-        it.tematicas = r.tematicas;
-        it.verificado = "llm";
-        try {
-          ejecutar(`UPDATE Convocatoria SET tipo = ?, tematicas = ?, verificado = 'llm' WHERE id = ?`, r.tipo, serializarTematicas(r.tematicas), it.dbId);
-        } catch {
-          /* best-effort */
-        }
-        return cambia;
-      };
-      // Primero lo que puede acabar en un aviso: convocatorias y dudosos.
-      const orden = { convocatoria: 0, otro: 1, oep: 2, provision: 3, resolucion: 4, lista: 5, correccion: 6 };
-      const cola = [...nuevos].sort((a, b) => (orden[a.tipo] ?? 9) - (orden[b.tipo] ?? 9));
-      const v = await verificarLote(cola, actualizar);
-      resumen.llm = v;
-      if (v.detalle) resumen.mensaje = [resumen.mensaje, v.detalle].filter(Boolean).join(" · ");
-    }
 
     // 4) Cruzar con alertas activas y notificar a Discord
     //    boletinesDe convierte el JSON de la columna a array UNA vez por alerta

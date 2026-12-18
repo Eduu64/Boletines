@@ -41,7 +41,7 @@ export function construirPayload(alertaNombre, items) {
       { name: "Boletín", value: fechaBonita(it.fechaBOE), inline: true },
       ...(temas.length ? [{ name: "Temática", value: temas.join(", ").slice(0, 200), inline: true }] : []),
     ],
-    footer: { text: `${it.identificador} • OpoAlerta${it.verificado === "llm" ? " • verificado por IA local" : ""}` },
+    footer: { text: `${it.identificador} • OpoAlerta` },
   };
   });
 
