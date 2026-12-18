@@ -28,7 +28,10 @@ ENV NODE_ENV=production \
     NODE_OPTIONS="--max-old-space-size=128 --max-semi-space-size=1 --v8-pool-size=1"
 
 # usuario no privilegiado
-RUN addgroup -S opoalerta && adduser -S opoalerta -G opoalerta
+# Número fijo: es el dueño de /app/data en el volumen. Las actualizaciones de
+# busybox crean «klogd» con el 100, que aquí no se usa.
+RUN { deluser klogd 2>/dev/null; delgroup klogd 2>/dev/null; true; } \
+ && addgroup -g 101 -S opoalerta && adduser -u 100 -S opoalerta -G opoalerta
 
 # Solo lo que se ejecuta (~1 MB de código): sin node_modules (no existen),
 # sin CLI de Prisma, sin React, sin build, sin scripts de prueba.
