@@ -65,7 +65,7 @@ function recargar() {
   }
   const boePruebas = limpiarHost(process.env.BOE_BASE_URL ?? "");
   if (boePruebas) HOSTS.add(boePruebas);
-  // v2.5.0: el LLM local opcional (Ollama en la red interna)
+  // v2.5.0: el LLM local opcional (llama.cpp en la red interna)
   const llm = limpiarHost(process.env.LLM_URL ?? "");
   if (llm) HOSTS.add(llm);
 }

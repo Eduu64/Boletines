@@ -4,7 +4,7 @@
 // Uso:
 //   node scripts/evaluar-tic.mjs                 → solo reglas (offline)
 //   LLM_URL=http://localhost:11434 node scripts/evaluar-tic.mjs
-//                                                → reglas + Ollama + combinación
+//                                                → reglas + llama.cpp + combinación
 //   node scripts/evaluar-tic.mjs --conjunto=validacion   (o ajuste)
 //   SERVIDOR=/ruta/a/otra/copia/servidor node scripts/evaluar-tic.mjs
 //                                                → mide otra versión (p. ej. la anterior)

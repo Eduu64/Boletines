@@ -14,7 +14,10 @@ FROM node:24-alpine
 WORKDIR /app
 
 # tzdata para la zona horaria de las ingestas; wget para el healthcheck
-RUN apk add --no-cache tzdata
+# Parches de seguridad publicados después de la imagen base.
+# npm y yarn no se usan en ejecución y arrastran sus propias CVE.
+RUN apk upgrade --no-cache && apk add --no-cache tzdata \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /opt/yarn-*
 
 ENV NODE_ENV=production \
     PORT=3000 \

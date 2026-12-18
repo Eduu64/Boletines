@@ -1,5 +1,5 @@
 // Prueba OFFLINE del clasificador v2.5.0 (tipo + temáticas), del extracto del
-// BOE, de la combinación reglas/LLM y de la llamada a un Ollama simulado.
+// BOE, de la combinación reglas/LLM y de la llamada a un llama.cpp simulado.
 // Los títulos son reales (fixtures de los boletines) y cada uno fallaba en la
 // v2.4: falsas convocatorias, temáticas por el organismo, «tic» ⊂ «política».
 import { createServer } from "node:http";
@@ -109,27 +109,28 @@ for (const [item, incluye, excluye] of temas) {
   ok("LLM: temáticas desconocidas se filtran", JSON.stringify(interpretarRespuesta('{"tipo":"convocatoria","tematicas":["tic","marte"]}')?.tematicas) === '["tic"]');
 }
 
-// ─── Ollama simulado ────────────────────────────────────────────────────────
+// ─── llama.cpp simulado ────────────────────────────────────────────────────────
 {
   let recibido = null;
+  let ruta = null;
   const srv = createServer((req, res) => {
     let cuerpo = "";
     req.on("data", (c) => (cuerpo += c));
     req.on("end", () => {
       recibido = JSON.parse(cuerpo);
+      ruta = req.url;
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ message: { content: '{"tipo":"convocatoria","tematicas":["tic"]}' } }));
+      res.end(JSON.stringify({ choices: [{ message: { content: '{"tipo":"convocatoria","tematicas":["tic"]}' } }] }));
     });
   });
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   process.env.LLM_URL = `http://127.0.0.1:${srv.address().port}`;
-  process.env.LLM_HILOS = "1";
   const { verificarLote, llmActivo } = await import("../servidor/llm.mjs");
   ok("LLM: activo con LLM_URL", llmActivo());
   const vistos = [];
   const v = await verificarLote([{ titulo: "convocatoria para proveer una plaza", departamento: "Ayto" }], (it, r) => (vistos.push(r), true));
   ok("LLM: verifica el lote", v.revisados === 1 && vistos[0]?.tematicas?.[0] === "tic", JSON.stringify(v));
-  ok("LLM: un hilo, contexto corto, esquema JSON", recibido?.options?.num_thread === 1 && recibido?.options?.num_ctx <= 2048 && recibido?.format?.type === "object");
+  ok("LLM: API de llama.cpp, respuesta corta y esquema JSON", ruta === "/v1/chat/completions" && recibido?.max_tokens <= 200 && recibido?.response_format?.json_schema?.schema?.type === "object");
   srv.close();
   delete process.env.LLM_URL;
 }

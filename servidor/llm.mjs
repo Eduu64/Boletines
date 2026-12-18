@@ -1,19 +1,18 @@
-// Verificación opcional con un LLM LOCAL (v2.5.0) — Ollama en la misma red.
+// Verificación opcional con un LLM LOCAL (v2.5.0) — llama.cpp en la misma red.
 //
 // Desactivada por defecto: solo actúa si se define LLM_URL (p. ej.
-// http://ollama:11434). Si no está o no responde, la clasificación por reglas
+// http://llm:8080). Si no está o no responde, la clasificación por reglas
 // (clasificador.mjs) sigue funcionando igual.
 //
 // Pensada para un servidor con poca RAM y donde la latencia da igual:
 //  · un modelo pequeño (por defecto qwen2.5:0.5b, ~400 MB en memoria);
-//  · un único hilo de CPU (LLM_HILOS=1) y contexto corto (num_ctx 1536), para
-//    no quitarle CPU al resto de servicios;
-//  · peticiones de una en una y el modelo se descarga de la RAM a los pocos
-//    segundos de terminar (keep_alive), así que fuera de la ingesta diaria
-//    no ocupa memoria;
+//  · un único hilo de CPU y contexto corto (opciones del servidor en el
+//    compose), para no quitarle CPU al resto de servicios;
+//  · peticiones de una en una y el servidor suelta el modelo de la RAM al
+//    quedar inactivo, así que fuera de la ingesta diaria no ocupa memoria;
 //  · presupuesto de tiempo total por ingesta (LLM_PRESUPUESTO_MIN).
-// El modelo devuelve JSON con un esquema cerrado (structured outputs de
-// Ollama): tipo de anuncio y temáticas, solo de las listas permitidas.
+// El modelo devuelve JSON con un esquema cerrado (response_format de la API
+// compatible con OpenAI): tipo de anuncio y temáticas, solo de las listas permitidas.
 
 import { permitirSalida } from "./cortafuegos.mjs";
 import { TEMATICAS, IDS_TEMATICAS } from "./clasificador.mjs";
@@ -29,11 +28,9 @@ function config() {
   return {
     url,
     modelo: (process.env.LLM_MODELO ?? "").trim() || "qwen2.5:0.5b",
-    hilos: num(process.env.LLM_HILOS, 1, 1, 16),
     timeoutMs: num(process.env.LLM_TIMEOUT_S, 180, 10, 1800) * 1000,
     presupuestoMs: num(process.env.LLM_PRESUPUESTO_MIN, 30, 1, 600) * 60_000,
     maxItems: num(process.env.LLM_MAX_ITEMS, 300, 1, 5000),
-    keepAlive: (process.env.LLM_KEEP_ALIVE ?? "").trim() || "30s",
   };
 }
 
@@ -43,7 +40,7 @@ export function llmActivo() {
 
 export function llmDescripcion() {
   const c = config();
-  return c.url ? { activo: true, modelo: c.modelo, hilos: c.hilos } : { activo: false };
+  return c.url ? { activo: true, modelo: c.modelo } : { activo: false };
 }
 
 const SISTEMA = `Eres un clasificador de anuncios de empleo público de boletines oficiales españoles.
@@ -125,7 +122,7 @@ export function combinar(reglas, llm) {
 /** Pide al modelo la clasificación de un anuncio. null si falla. */
 export async function clasificarConLlm(item, cfg = config()) {
   if (!cfg.url) return null;
-  const endpoint = `${cfg.url}/api/chat`;
+  const endpoint = `${cfg.url}/v1/chat/completions`;
   try {
     permitirSalida(endpoint);
   } catch {
@@ -143,9 +140,9 @@ export async function clasificarConLlm(item, cfg = config()) {
       body: JSON.stringify({
         model: cfg.modelo,
         stream: false,
-        format: ESQUEMA,
-        keep_alive: cfg.keepAlive,
-        options: { temperature: 0, num_thread: cfg.hilos, num_ctx: 1536, num_predict: 100 },
+        temperature: 0,
+        max_tokens: 100,
+        response_format: { type: "json_schema", json_schema: { name: "anuncio", strict: true, schema: ESQUEMA } },
         messages: [
           { role: "system", content: SISTEMA },
           { role: "user", content: usuario },
@@ -155,7 +152,7 @@ export async function clasificarConLlm(item, cfg = config()) {
     });
     if (!res.ok) return null;
     const cuerpo = await res.json();
-    return interpretarRespuesta(cuerpo?.message?.content);
+    return interpretarRespuesta(cuerpo?.choices?.[0]?.message?.content);
   } catch {
     return null;
   }
